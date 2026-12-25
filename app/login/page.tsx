@@ -28,11 +28,16 @@ export default function LoginPage() {
       });
 
       if (signInError) {
-        setError(
-          signInError.message === "Invalid login credentials"
-            ? "Email atau password salah. Silakan periksa kembali."
-            : signInError.message
-        );
+        const msgLower = signInError.message.toLowerCase();
+        if (msgLower.includes("email not confirmed")) {
+          setError(
+            "Email belum di verifikasi, coba cek di inbox atau spam"
+          );
+        } else if (msgLower.includes("invalid login credentials")) {
+          setError("Email atau password salah");
+        } else {
+          setError(signInError.message);
+        }
         return;
       }
 
@@ -110,12 +115,20 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label
-                htmlFor="password"
-                className="block text-xs font-semibold text-heading mb-1.5"
-              >
-                Password
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  htmlFor="password"
+                  className="block text-xs font-semibold text-heading"
+                >
+                  Password
+                </label>
+                <Link
+                  href="/lupa-password"
+                  className="text-xs font-bold text-primary hover:text-primary-hover hover:underline"
+                >
+                  Lupa kata sandi?
+                </Link>
+              </div>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                 <input

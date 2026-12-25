@@ -68,6 +68,15 @@ async function InfoKuliahLoader() {
           : typeof row.avg_snbp_grade === "number"
           ? row.avg_snbp_grade
           : null,
+      ptsAdmissionPaths: row.pts_admission_paths
+        ? String(row.pts_admission_paths)
+        : null,
+      ptsTuitionEstimate: row.pts_tuition_estimate
+        ? String(row.pts_tuition_estimate)
+        : null,
+      ptsScholarships: row.pts_scholarships
+        ? String(row.pts_scholarships)
+        : null,
       majors: majorsByUniversity.get(id) ?? [],
     };
   });

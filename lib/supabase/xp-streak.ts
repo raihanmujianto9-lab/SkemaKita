@@ -20,3 +20,20 @@ export function computeDaysUntilUtbk(utbkDate: string | null): number | null {
   if (Number.isNaN(todayMs) || Number.isNaN(targetMs)) return null;
   return Math.ceil((targetMs - todayMs) / (1000 * 60 * 60 * 24));
 }
+
+export function computeNextQuizStreak(
+  lastQuizDate: string | null,
+  currentStreak: number
+): { nextStreak: number; todayWib: string } {
+  const todayWib = getWibDateString();
+  const yesterdayWib = getWibDateString(new Date(Date.now() - 86_400_000));
+  const normalizedLast = lastQuizDate ? lastQuizDate.slice(0, 10) : null;
+
+  if (normalizedLast === todayWib) {
+    return { nextStreak: Math.max(1, currentStreak), todayWib };
+  }
+  if (normalizedLast === yesterdayWib) {
+    return { nextStreak: Math.max(0, currentStreak) + 1, todayWib };
+  }
+  return { nextStreak: 1, todayWib };
+}

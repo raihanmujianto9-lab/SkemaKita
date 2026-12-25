@@ -6,23 +6,24 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   Bell,
-  BookOpen,
-  Bot,
-  CalendarDays,
+  BookOpenCheck,
+  BotMessageSquare,
+  CalendarCheck2,
   Flame,
   GraduationCap,
-  Hash,
-  Layers,
+  Layers3,
+  LayoutDashboard,
   Loader2,
   LogOut,
   Menu,
   Pencil,
   Search,
-  Shield,
+  Trophy,
   User,
   X,
   Zap,
 } from "lucide-react";
+import { XpGuideModal } from "@/components/ui/XpGuideModal";
 import type { AuthenticatedProfile } from "@/lib/supabase/auth-profile";
 import { createClient } from "@/lib/supabase/client";
 
@@ -32,25 +33,25 @@ interface AppShellProps {
 }
 
 const NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard", href: "/", icon: Hash },
-  { id: "ai-tutor", label: "AI Tutor", href: "/ai-tutor", icon: Bot },
+  { id: "dashboard", label: "Dashboard", href: "/", icon: LayoutDashboard },
+  { id: "ai-tutor", label: "AI Tutor", href: "/ai-tutor", icon: BotMessageSquare },
   {
     id: "materi-soal",
     label: "Materi & Soal",
     href: "/materi",
-    icon: BookOpen,
+    icon: BookOpenCheck,
   },
   {
     id: "study-planner",
     label: "Study Planner",
     href: "/planner",
-    icon: CalendarDays,
+    icon: CalendarCheck2,
   },
   {
     id: "flashcard-ai",
     label: "Flashcard & AI",
     href: "/flashcard",
-    icon: Layers,
+    icon: Layers3,
   },
   {
     id: "info-kuliah",
@@ -62,7 +63,7 @@ const NAV_ITEMS = [
     id: "pencapaian",
     label: "Pencapaian",
     href: "/pencapaian",
-    icon: Shield,
+    icon: Trophy,
   },
 ] as const;
 
@@ -73,6 +74,7 @@ export function AppShell({ profile, children }: AppShellProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [xpGuideOpen, setXpGuideOpen] = useState(false);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -169,7 +171,8 @@ export function AppShell({ profile, children }: AppShellProps) {
                   }`}
                 >
                   <Icon
-                    className={`h-[18px] w-[18px] shrink-0 ${
+                    strokeWidth={2}
+                    className={`h-5 w-5 shrink-0 ${
                       isActive ? "text-white" : "text-muted"
                     }`}
                   />
@@ -273,11 +276,16 @@ export function AppShell({ profile, children }: AppShellProps) {
               <span>{profile.streakDays} Hari</span>
             </div>
 
-            {/* Level Chip */}
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-warning">
+            {/* Level Chip (Clickable to open XP Guide) */}
+            <button
+              type="button"
+              onClick={() => setXpGuideOpen(true)}
+              title="Lihat panduan tugas XP & naik level"
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-xs font-bold text-warning transition cursor-pointer"
+            >
               <Zap className="h-3.5 w-3.5 fill-current" />
               <span>Lvl {profile.level}</span>
-            </div>
+            </button>
 
             {/* Notification Button */}
             <button
@@ -349,6 +357,12 @@ export function AppShell({ profile, children }: AppShellProps) {
           {children}
         </main>
       </div>
+
+      <XpGuideModal
+        open={xpGuideOpen}
+        onClose={() => setXpGuideOpen(false)}
+        xp={profile.xp}
+      />
     </div>
   );
 }

@@ -193,7 +193,7 @@ export function MateriHubClient({
         >
           <div className="flex items-center gap-2 font-bold text-error">
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>Gagal memuat sebagian data dari Supabase:</span>
+            <span>Gagal memuat sebagian data:</span>
           </div>
           <ul className="list-disc pl-6 space-y-0.5">
             {queryErrors.map((err, i) => (

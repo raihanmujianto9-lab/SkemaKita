@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { DateTimePicker } from "@/components/DateTimePicker";
+import { useXpToast } from "@/components/ui/XpToastProvider";
 import type {
   PlanType,
   StudyPlanItem,
@@ -107,6 +108,7 @@ export function PlannerClient({
   subjects,
 }: PlannerClientProps) {
   const router = useRouter();
+  const { showXpToast } = useXpToast();
 
   // Plans state
   const [plans, setPlans] = useState<StudyPlanItem[]>(initialPlans);
@@ -168,6 +170,7 @@ export function PlannerClient({
           setGoalNotice(
             `Jadwal "${plan.title}" selesai! Kamu mendapatkan +10 XP.`
           );
+          showXpToast("+10 XP! Jadwal selesai", { prevXp: xp, nextXp });
         }
         setPlans((prev) =>
           prev.map((p) =>
@@ -346,6 +349,7 @@ export function PlannerClient({
         setGoalNotice(
           `Goal "${goal.title}" tercapai! Kamu mendapatkan +15 XP.`
         );
+        showXpToast("+15 XP! Goal belajar tercapai", { prevXp: xp, nextXp });
       }
 
       setGoals((prev) =>
@@ -390,6 +394,7 @@ export function PlannerClient({
         .eq("id", userId);
       setXp(nextXp);
       setGoalNotice(`Goal "${goal.title}" tercapai! Kamu mendapatkan +15 XP.`);
+      showXpToast("+15 XP! Goal belajar tercapai", { prevXp: xp, nextXp });
 
       setGoals((prev) =>
         prev.map((g) =>

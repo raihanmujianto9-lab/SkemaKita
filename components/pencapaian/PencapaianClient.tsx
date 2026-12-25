@@ -18,6 +18,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { XpGuideModal } from "@/components/ui/XpGuideModal";
 
 export interface BadgeStatusItem {
   id: string;
@@ -80,6 +81,7 @@ export function PencapaianClient({
   const [selectedBadge, setSelectedBadge] = useState<BadgeStatusItem | null>(
     null
   );
+  const [xpGuideOpen, setXpGuideOpen] = useState(false);
 
   const computedLevel = Math.floor(xp / 100) + 1;
   const xpInCurrentLevel = xp % 100;
@@ -99,8 +101,19 @@ export function PencapaianClient({
         </p>
       </div>
 
-      {/* Level & XP Hero Card */}
-      <section className="rounded-2xl bg-primary p-6 sm:p-7 text-white shadow-md shadow-primary/20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      {/* Level & XP Hero Card (Clickable to open XP Guide) */}
+      <section
+        role="button"
+        tabIndex={0}
+        onClick={() => setXpGuideOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setXpGuideOpen(true);
+          }
+        }}
+        className="rounded-2xl bg-primary p-6 sm:p-7 text-white shadow-md shadow-primary/20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center cursor-pointer transition hover:brightness-[1.03] hover:shadow-lg"
+      >
         <div className="lg:col-span-8 space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1 text-xs font-extrabold text-heading">
@@ -140,12 +153,15 @@ export function PencapaianClient({
           </div>
         </div>
 
-        <div className="lg:col-span-4 rounded-2xl bg-white/10 border border-white/15 p-5 text-center">
+        <div className="lg:col-span-4 rounded-2xl bg-white/10 border border-white/15 p-5 text-center space-y-2">
           <Award className="mx-auto h-9 w-9 text-accent" />
-          <p className="mt-2 text-2xl font-extrabold">
+          <p className="text-2xl font-extrabold">
             {unlockedCount} / {badges.length}
           </p>
           <p className="text-xs text-blue-100">Badge Terbuka</p>
+          <p className="pt-1 text-[11px] font-bold text-accent">
+            Klik untuk lihat cara dapat XP &rarr;
+          </p>
         </div>
       </section>
 
@@ -428,6 +444,12 @@ export function PencapaianClient({
           </div>
         </div>
       )}
+      {/* XP Guide Modal */}
+      <XpGuideModal
+        open={xpGuideOpen}
+        onClose={() => setXpGuideOpen(false)}
+        xp={xp}
+      />
     </div>
   );
 }

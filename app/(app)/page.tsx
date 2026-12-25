@@ -121,7 +121,7 @@ function buildDashboardAnalytics(params: {
     totalMinutes >= 60
       ? (totalMinutes / 60).toFixed(1).replace(/\.0$/, "")
       : String(totalMinutes);
-  const studyUnit = totalMinutes >= 60 ? "Jam/mgg" : "Mnt/mgg";
+  const studyUnit = totalMinutes >= 60 ? "jam / minggu" : "menit / minggu";
 
   // 2. KPI: Rata-rata Nilai
   const validScores = params.quizAttemptRows

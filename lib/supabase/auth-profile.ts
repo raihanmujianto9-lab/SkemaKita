@@ -4,7 +4,6 @@ import { createClient } from "@/lib/supabase/server";
 import {
   calculateLevel,
   computeDaysUntilUtbk,
-  getWibDateString,
 } from "@/lib/supabase/xp-streak";
 
 export interface AuthenticatedProfile {
@@ -15,6 +14,7 @@ export interface AuthenticatedProfile {
   role: string | null;
   grade: string | null;
   streakDays: number;
+  lastLoginDate: string | null;
   level: number;
   xp: number;
   targetUniversity: string | null;
@@ -58,35 +58,14 @@ export async function getAuthenticatedProfile() {
       .eq("user_id", user.id),
   ]);
 
-  let currentXp = typeof profileRow?.xp === "number" ? profileRow.xp : 0;
-  let currentStreak =
+  const currentXp = typeof profileRow?.xp === "number" ? profileRow.xp : 0;
+  const currentStreak =
     typeof profileRow?.streak_days === "number" ? profileRow.streak_days : 0;
-  let currentLevel = calculateLevel(currentXp);
-
-  // Daily login streak & +5 XP check (WIB)
-  const todayWib = getWibDateString();
-  const yesterdayWib = getWibDateString(new Date(Date.now() - 86_400_000));
+  const currentLevel = calculateLevel(currentXp);
   const lastLoginDate =
     typeof profileRow?.last_login_date === "string"
       ? profileRow.last_login_date.slice(0, 10)
       : null;
-
-  if (profileRow && lastLoginDate !== todayWib) {
-    currentStreak =
-      lastLoginDate === yesterdayWib ? currentStreak + 1 : 1;
-    currentXp += 5;
-    currentLevel = calculateLevel(currentXp);
-
-    await supabase
-      .from("profiles")
-      .update({
-        streak_days: currentStreak,
-        xp: currentXp,
-        level: currentLevel,
-        last_login_date: todayWib,
-      })
-      .eq("id", user.id);
-  }
 
   // Automatic UTBK Readiness (0-100%):
   // 40% avg quiz score + 30% learning logs (target 9 subjects) + 30% completed plans & goals ratio
@@ -143,6 +122,7 @@ export async function getAuthenticatedProfile() {
         ? user.user_metadata.grade
         : null),
     streakDays: currentStreak,
+    lastLoginDate,
     level: currentLevel,
     xp: currentXp,
     targetUniversity: profileRow?.target_university ?? null,

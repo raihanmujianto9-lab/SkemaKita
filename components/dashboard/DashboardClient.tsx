@@ -531,7 +531,7 @@ export function DashboardClient({
               </p>
               <p className="mt-1 text-xs text-muted">
                 Klik &ldquo;+ Tambah Jadwal&rdquo; untuk menambahkan target
-                belajarmu ke Supabase.
+                belajarmu.
               </p>
             </div>
           ) : (

@@ -17,8 +17,12 @@ import {
   Trophy,
   XCircle,
 } from "lucide-react";
+import { useXpToast } from "@/components/ui/XpToastProvider";
 import { createClient } from "@/lib/supabase/client";
-import { calculateLevel } from "@/lib/supabase/xp-streak";
+import {
+  calculateLevel,
+  computeNextQuizStreak,
+} from "@/lib/supabase/xp-streak";
 
 export type OptionKey = "A" | "B" | "C" | "D";
 
@@ -34,6 +38,8 @@ export interface QuizQuestion {
 interface QuizRunnerClientProps {
   userId: string;
   currentXp: number;
+  currentStreak: number;
+  lastStreakDate: string | null;
   quiz: {
     id: string;
     title: string;
@@ -56,10 +62,13 @@ function formatSeconds(totalSeconds: number): string {
 export function QuizRunnerClient({
   userId,
   currentXp,
+  currentStreak,
+  lastStreakDate,
   quiz,
   questions,
 }: QuizRunnerClientProps) {
   const router = useRouter();
+  const { showXpToast } = useXpToast();
   const totalSeconds = Math.max(1, quiz.durationMinutes) * 60;
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -121,13 +130,28 @@ export function QuizRunnerClient({
       }
 
       const nextXp = currentXp + 20;
+      const { nextStreak, todayWib } = computeNextQuizStreak(
+        lastStreakDate,
+        currentStreak
+      );
+
       const { error: profileError } = await supabase
         .from("profiles")
-        .update({ xp: nextXp, level: calculateLevel(nextXp) })
+        .update({
+          xp: nextXp,
+          level: calculateLevel(nextXp),
+          streak_days: nextStreak,
+          last_login_date: todayWib,
+        })
         .eq("id", userId);
 
       if (profileError && !attemptError && !logError) {
         setSaveError(profileError.message);
+      } else {
+        showXpToast("+20 XP! Latihan soal selesai", {
+          prevXp: currentXp,
+          nextXp,
+        });
       }
 
       setSubmitted(true);
@@ -142,13 +166,16 @@ export function QuizRunnerClient({
     }
   }, [
     answers,
+    currentStreak,
     currentXp,
     gradingResult.correctCount,
     gradingResult.score,
     gradingResult.total,
+    lastStreakDate,
     quiz.id,
     router,
     secondsLeft,
+    showXpToast,
     submitted,
     submitting,
     totalSeconds,

@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { useXpToast } from "@/components/ui/XpToastProvider";
 import { createClient } from "@/lib/supabase/client";
 import { calculateLevel } from "@/lib/supabase/xp-streak";
 
@@ -38,6 +39,7 @@ export function MaterialDetailClient({
   alreadyCompleted,
 }: MaterialDetailClientProps) {
   const router = useRouter();
+  const { showXpToast } = useXpToast();
   const [completed, setCompleted] = useState(alreadyCompleted);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +80,10 @@ export function MaterialDetailClient({
       setSuccessMessage(
         `Materi selesai dipelajari! Log belajar (${material.estimatedMinutes} menit) tersimpan dan kamu mendapatkan +10 XP.`
       );
+      showXpToast("+10 XP! Materi selesai dipelajari", {
+        prevXp: currentXp,
+        nextXp,
+      });
       router.refresh();
     } catch {
       setError("Gagal menyimpan progres belajar. Silakan coba lagi.");

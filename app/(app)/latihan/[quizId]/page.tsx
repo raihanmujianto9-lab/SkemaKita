@@ -90,6 +90,8 @@ async function QuizLoader({
     <QuizRunnerClient
       userId={user.id}
       currentXp={profile.xp}
+      currentStreak={profile.streakDays}
+      lastStreakDate={profile.lastLoginDate}
       quiz={{
         id: String(quizRow.id),
         title: quizRow.title ?? "Latihan Soal",

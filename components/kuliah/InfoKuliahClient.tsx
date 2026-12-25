@@ -37,6 +37,9 @@ export interface UniversityItem {
   accreditation: string;
   estimatedUtbkScore: number | null;
   estimatedSnbpGrade: number | null;
+  ptsAdmissionPaths: string | null;
+  ptsTuitionEstimate: string | null;
+  ptsScholarships: string | null;
   majors: UniversityMajorItem[];
 }
 
@@ -408,24 +411,53 @@ export function InfoKuliahClient({
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <div className="rounded-xl bg-background border border-border/70 p-2.5">
-                    <p className="text-[10px] font-bold uppercase text-muted">
-                      Est. Skor UTBK
-                    </p>
-                    <p className="mt-0.5 text-sm font-extrabold text-primary">
-                      {uni.estimatedUtbkScore ?? "-"}
-                    </p>
+                {uni.type === "PTS" ? (
+                  <div className="space-y-2 pt-1 text-xs">
+                    <div className="rounded-xl bg-background border border-border/70 p-2.5">
+                      <p className="text-[10px] font-bold uppercase text-muted">
+                        Jalur Masuk
+                      </p>
+                      <p className="mt-0.5 font-semibold text-heading line-clamp-1">
+                        {uni.ptsAdmissionPaths || "Seleksi Mandiri & Rapor"}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-background border border-border/70 p-2.5">
+                      <p className="text-[10px] font-bold uppercase text-muted">
+                        Est. Biaya Masuk &amp; Kuliah
+                      </p>
+                      <p className="mt-0.5 font-semibold text-primary line-clamp-1">
+                        {uni.ptsTuitionEstimate || "Bervariasi per program studi"}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-background border border-border/70 p-2.5">
+                      <p className="text-[10px] font-bold uppercase text-muted">
+                        Beasiswa PTS
+                      </p>
+                      <p className="mt-0.5 font-semibold text-success line-clamp-1">
+                        {uni.ptsScholarships || "Tersedia beasiswa prestasi & UTBK"}
+                      </p>
+                    </div>
                   </div>
-                  <div className="rounded-xl bg-background border border-border/70 p-2.5">
-                    <p className="text-[10px] font-bold uppercase text-muted">
-                      Est. Rapor SNBP
-                    </p>
-                    <p className="mt-0.5 text-sm font-extrabold text-heading">
-                      {uni.estimatedSnbpGrade ?? "-"}
-                    </p>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div className="rounded-xl bg-background border border-border/70 p-2.5">
+                      <p className="text-[10px] font-bold uppercase text-muted">
+                        Est. Skor UTBK
+                      </p>
+                      <p className="mt-0.5 text-sm font-extrabold text-primary">
+                        {uni.estimatedUtbkScore ?? "-"}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-background border border-border/70 p-2.5">
+                      <p className="text-[10px] font-bold uppercase text-muted">
+                        Est. Rapor SNBP
+                      </p>
+                      <p className="mt-0.5 text-sm font-extrabold text-heading">
+                        {uni.estimatedSnbpGrade ?? "-"}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs font-bold text-primary">
@@ -524,10 +556,12 @@ export function InfoKuliahClient({
                 <h2 className="mt-2 text-xl sm:text-2xl font-extrabold text-heading">
                   {selectedUniversity.name}
                 </h2>
-                <p className="mt-1 text-[11px] text-muted italic">
-                  *Angka skor UTBK &amp; nilai rapor SNBP merupakan estimasi/referensi
-                  belajar.
-                </p>
+                {selectedUniversity.type !== "PTS" && (
+                  <p className="mt-1 text-[11px] text-muted italic">
+                    *Angka skor UTBK &amp; nilai rapor SNBP merupakan
+                    estimasi/referensi belajar.
+                  </p>
+                )}
               </div>
 
               <button
@@ -539,6 +573,38 @@ export function InfoKuliahClient({
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            {selectedUniversity.type === "PTS" && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-2xl border border-border bg-background p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                    Jalur Masuk
+                  </p>
+                  <p className="mt-1 text-xs sm:text-sm font-semibold text-heading leading-relaxed">
+                    {selectedUniversity.ptsAdmissionPaths ||
+                      "Seleksi Mandiri, Rapor, & Jalur UTBK"}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-border bg-background p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                    Estimasi Biaya Masuk &amp; Kuliah
+                  </p>
+                  <p className="mt-1 text-xs sm:text-sm font-semibold text-primary leading-relaxed">
+                    {selectedUniversity.ptsTuitionEstimate ||
+                      "Bervariasi sesuai program studi & gelombang"}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-border bg-background p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                    Beasiswa PTS
+                  </p>
+                  <p className="mt-1 text-xs sm:text-sm font-semibold text-success leading-relaxed">
+                    {selectedUniversity.ptsScholarships ||
+                      "Tersedia beasiswa akademik & jalur prestasi"}
+                  </p>
+                </div>
+              </div>
+            )}
 
             {visibleModalMajors.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border bg-background p-8 text-center text-xs text-muted">
@@ -602,30 +668,42 @@ export function InfoKuliahClient({
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                        <div className="rounded-xl bg-card border border-border/70 px-3 py-2">
-                          <span className="text-muted font-semibold">
-                            Est. Rata-rata UTBK:
-                          </span>{" "}
-                          <span className="font-extrabold text-primary">
-                            {major.estimatedUtbkScore ?? "-"}
-                          </span>
-                        </div>
-                        <div className="rounded-xl bg-card border border-border/70 px-3 py-2">
-                          <span className="text-muted font-semibold">
-                            Est. Rapor SNBP:
-                          </span>{" "}
-                          <span className="font-extrabold text-heading">
-                            {major.estimatedSnbpGrade ?? "-"}
-                          </span>
-                        </div>
-                        <div className="rounded-xl bg-card border border-border/70 px-3 py-2 flex items-center gap-1.5">
+                      {selectedUniversity.type === "PTS" ? (
+                        <div className="rounded-xl bg-card border border-border/70 px-3 py-2 text-xs flex items-center gap-1.5">
                           <Briefcase className="h-3.5 w-3.5 text-muted shrink-0" />
-                          <span className="truncate text-body font-medium">
+                          <span className="text-muted font-semibold">
+                            Prospek Karier:
+                          </span>
+                          <span className="text-body font-medium">
                             {major.careerProspects}
                           </span>
                         </div>
-                      </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                          <div className="rounded-xl bg-card border border-border/70 px-3 py-2">
+                            <span className="text-muted font-semibold">
+                              Est. Rata-rata UTBK:
+                            </span>{" "}
+                            <span className="font-extrabold text-primary">
+                              {major.estimatedUtbkScore ?? "-"}
+                            </span>
+                          </div>
+                          <div className="rounded-xl bg-card border border-border/70 px-3 py-2">
+                            <span className="text-muted font-semibold">
+                              Est. Rapor SNBP:
+                            </span>{" "}
+                            <span className="font-extrabold text-heading">
+                              {major.estimatedSnbpGrade ?? "-"}
+                            </span>
+                          </div>
+                          <div className="rounded-xl bg-card border border-border/70 px-3 py-2 flex items-center gap-1.5">
+                            <Briefcase className="h-3.5 w-3.5 text-muted shrink-0" />
+                            <span className="truncate text-body font-medium">
+                              {major.careerProspects}
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

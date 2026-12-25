@@ -19,6 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { useXpToast } from "@/components/ui/XpToastProvider";
 import { createClient } from "@/lib/supabase/client";
 
 export interface FlashcardItem {
@@ -63,6 +64,7 @@ const OPTION_KEYS = ["A", "B", "C", "D"] as const;
 
 export function FlashcardHubClient({ initialDecks }: FlashcardHubClientProps) {
   const router = useRouter();
+  const { showXpToast } = useXpToast();
   const [activeTab, setActiveTab] = useState<"summarize" | "decks">("summarize");
   const [decks, setDecks] = useState<FlashcardDeckItem[]>(initialDecks);
 
@@ -126,6 +128,7 @@ export function FlashcardHubClient({ initialDecks }: FlashcardHubClientProps) {
       }
 
       setResult(data);
+      showXpToast(`+${data.xpAdded || 15} XP! Flashcard AI dibuat`);
 
       // Update local decks list if a deck was created
       if (data.deckId) {
