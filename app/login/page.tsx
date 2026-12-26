@@ -4,12 +4,24 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Eye, EyeOff, Loader2, Lock, LogIn, Mail } from "lucide-react";
+import {
+  BadgeCheck,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Loader2,
+  Lock,
+  LogIn,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [loginTab, setLoginTab] = useState<"siswa" | "guru">("siswa");
   const [email, setEmail] = useState("");
+  const [nip, setNip] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -22,12 +34,21 @@ export default function LoginPage() {
 
     try {
       const supabase = createClient();
+      const targetEmail =
+        loginTab === "guru"
+          ? `${nip.replace(/\s+/g, "").trim()}@guru.skemakita.id`
+          : email.trim();
+
       const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: targetEmail,
         password,
       });
 
       if (signInError) {
+        if (loginTab === "guru") {
+          setError("NIP atau kata sandi salah");
+          return;
+        }
         const msgLower = signInError.message.toLowerCase();
         if (msgLower.includes("email not confirmed")) {
           setError(
@@ -71,15 +92,53 @@ export default function LoginPage() {
             </span>
           </div>
           <p className="mt-2 text-sm text-muted">
-            Masuk ke akun belajarmu dan lanjutkan progres UTBK
+            Masuk ke akun belajarmu dan lanjutkan progres di SkemaKita
           </p>
         </div>
 
         {/* Auth Card */}
         <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <h1 className="text-xl font-bold text-heading">Masuk Akun</h1>
+          {/* Role Tab Switch */}
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-background p-1 mb-5">
+            <button
+              type="button"
+              onClick={() => {
+                setLoginTab("siswa");
+                setError(null);
+              }}
+              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
+                loginTab === "siswa"
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-body hover:text-primary"
+              }`}
+            >
+              <GraduationCap className="h-4 w-4" />
+              <span>Siswa</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLoginTab("guru");
+                setError(null);
+              }}
+              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
+                loginTab === "guru"
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-body hover:text-primary"
+              }`}
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>Guru</span>
+            </button>
+          </div>
+
+          <h1 className="text-xl font-bold text-heading">
+            {loginTab === "guru" ? "Masuk Akun Guru" : "Masuk Akun Siswa"}
+          </h1>
           <p className="mt-1 text-xs text-muted">
-            Gunakan email dan password yang sudah terdaftar.
+            {loginTab === "guru"
+              ? "Gunakan NIP dan kata sandi guru yang sudah terdaftar."
+              : "Gunakan email dan password yang sudah terdaftar."}
           </p>
 
           {error && (
@@ -92,27 +151,50 @@ export default function LoginPage() {
           )}
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-xs font-semibold text-heading mb-1.5"
-              >
-                Email
-              </label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
-                <input
-                  id="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="andi@sekolah.sch.id"
-                  className="w-full rounded-xl border border-border bg-background py-2.5 pl-10 pr-4 text-sm text-heading placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 transition"
-                />
+            {loginTab === "siswa" ? (
+              <div>
+                <label
+                  htmlFor="email"
+                  className="block text-xs font-semibold text-heading mb-1.5"
+                >
+                  Email
+                </label>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+                  <input
+                    id="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="andi@sekolah.sch.id"
+                    className="w-full rounded-xl border border-border bg-background py-2.5 pl-10 pr-4 text-sm text-heading placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 transition"
+                  />
+                </div>
               </div>
-            </div>
+            ) : (
+              <div>
+                <label
+                  htmlFor="nip"
+                  className="block text-xs font-semibold text-heading mb-1.5"
+                >
+                  NIP Guru
+                </label>
+                <div className="relative">
+                  <BadgeCheck className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+                  <input
+                    id="nip"
+                    type="text"
+                    required
+                    value={nip}
+                    onChange={(e) => setNip(e.target.value)}
+                    placeholder="Contoh: 198501012010011001"
+                    className="w-full rounded-xl border border-border bg-background py-2.5 pl-10 pr-4 text-sm text-heading placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 transition"
+                  />
+                </div>
+              </div>
+            )}
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
@@ -122,12 +204,14 @@ export default function LoginPage() {
                 >
                   Password
                 </label>
-                <Link
-                  href="/lupa-password"
-                  className="text-xs font-bold text-primary hover:text-primary-hover hover:underline"
-                >
-                  Lupa kata sandi?
-                </Link>
+                {loginTab === "siswa" && (
+                  <Link
+                    href="/lupa-password"
+                    className="text-xs font-bold text-primary hover:text-primary-hover hover:underline"
+                  >
+                    Lupa kata sandi?
+                  </Link>
+                )}
               </div>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
@@ -173,7 +257,9 @@ export default function LoginPage() {
               ) : (
                 <>
                   <LogIn className="h-4 w-4" />
-                  <span>Masuk</span>
+                  <span>
+                    {loginTab === "guru" ? "Masuk sebagai Guru" : "Masuk"}
+                  </span>
                 </>
               )}
             </button>

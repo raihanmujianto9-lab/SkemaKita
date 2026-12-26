@@ -17,6 +17,7 @@ import {
   Trophy,
   XCircle,
 } from "lucide-react";
+import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { useXpToast } from "@/components/ui/XpToastProvider";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -24,13 +25,18 @@ import {
   computeNextQuizStreak,
 } from "@/lib/supabase/xp-streak";
 
-export type OptionKey = "A" | "B" | "C" | "D";
+export type OptionKey = "A" | "B" | "C" | "D" | "E";
 
 export interface QuizQuestion {
   id: string;
   orderIndex: number;
   questionText: string;
-  options: Record<OptionKey, string>;
+  options: Partial<Record<OptionKey, string>> & {
+    A: string;
+    B: string;
+    C: string;
+    D: string;
+  };
   correctAnswer: OptionKey;
   explanation: string;
 }
@@ -50,7 +56,7 @@ interface QuizRunnerClientProps {
   questions: QuizQuestion[];
 }
 
-const OPTION_KEYS: OptionKey[] = ["A", "B", "C", "D"];
+const OPTION_KEYS: OptionKey[] = ["A", "B", "C", "D", "E"];
 
 function formatSeconds(totalSeconds: number): string {
   const safe = Math.max(0, totalSeconds);
@@ -393,12 +399,16 @@ export function QuizRunnerClient({
                     </span>
                   </div>
 
-                  <p className="mt-3 text-sm sm:text-[15px] font-semibold text-heading leading-relaxed whitespace-pre-line">
-                    {q.questionText}
-                  </p>
+                  <div className="mt-3 text-sm sm:text-[15px] font-semibold text-heading leading-relaxed">
+                    <MarkdownRenderer
+                      content={q.questionText}
+                      className="text-sm sm:text-[15px] font-semibold text-heading"
+                    />
+                  </div>
 
                   <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {OPTION_KEYS.map((key) => {
+                    {OPTION_KEYS.filter((key) => Boolean(q.options[key])).map(
+                      (key) => {
                       const isUserChoice = userAnswer === key;
                       const isRightKey = q.correctAnswer === key;
 
@@ -420,10 +430,17 @@ export function QuizRunnerClient({
                           <span className="font-extrabold shrink-0">
                             {key}.
                           </span>
-                          <span className="flex-1">{q.options[key]}</span>
+                          <div className="flex-1 min-w-0">
+                            <MarkdownRenderer
+                              content={q.options[key] ?? ""}
+                              inline
+                              className="text-xs sm:text-sm"
+                            />
+                          </div>
                         </div>
                       );
-                    })}
+                    }
+                    )}
                   </div>
 
                   {/* Explanation Box */}
@@ -431,10 +448,15 @@ export function QuizRunnerClient({
                     <p className="text-xs font-bold text-primary">
                       Pembahasan (Kunci Jawaban: {q.correctAnswer})
                     </p>
-                    <p className="mt-1 text-xs sm:text-sm text-body leading-relaxed whitespace-pre-line">
-                      {q.explanation ||
-                        "Tidak ada catatan pembahasan tambahan untuk soal ini."}
-                    </p>
+                    <div className="mt-1.5">
+                      <MarkdownRenderer
+                        content={
+                          q.explanation ||
+                          "Tidak ada catatan pembahasan tambahan untuk soal ini."
+                        }
+                        className="text-xs sm:text-sm text-body"
+                      />
+                    </div>
                   </div>
                 </div>
               );
@@ -456,12 +478,17 @@ export function QuizRunnerClient({
                 </span>
               </div>
 
-              <h2 className="mt-4 text-base sm:text-lg font-bold text-heading leading-relaxed whitespace-pre-line">
-                {currentQuestion.questionText}
-              </h2>
+              <div className="mt-4 text-base sm:text-lg font-bold text-heading leading-relaxed">
+                <MarkdownRenderer
+                  content={currentQuestion.questionText}
+                  className="text-base sm:text-lg font-bold text-heading"
+                />
+              </div>
 
               <div className="mt-6 space-y-3">
-                {OPTION_KEYS.map((key) => {
+                {OPTION_KEYS.filter((key) =>
+                  Boolean(currentQuestion.options[key])
+                ).map((key) => {
                   const selected = answers[currentQuestion.id] === key;
                   return (
                     <button
@@ -488,9 +515,13 @@ export function QuizRunnerClient({
                       >
                         {key}
                       </span>
-                      <span className="text-sm font-medium leading-relaxed pt-0.5">
-                        {currentQuestion.options[key]}
-                      </span>
+                      <div className="text-sm font-medium leading-relaxed pt-0.5 flex-1 min-w-0">
+                        <MarkdownRenderer
+                          content={currentQuestion.options[key] ?? ""}
+                          inline
+                          className="text-sm font-medium text-heading"
+                        />
+                      </div>
                     </button>
                   );
                 })}

@@ -12,6 +12,7 @@ export interface AuthenticatedProfile {
   firstName: string;
   initial: string;
   role: string | null;
+  nip: string | null;
   grade: string | null;
   streakDays: number;
   lastLoginDate: string | null;
@@ -19,6 +20,7 @@ export interface AuthenticatedProfile {
   xp: number;
   targetUniversity: string | null;
   targetMajor: string | null;
+  avatarUrl: string | null;
   utbkDate: string | null;
   utbkCountdownDays: number | null;
   utbkReadiness: number;
@@ -116,6 +118,12 @@ export async function getAuthenticatedProfile() {
       (typeof user.user_metadata?.role === "string"
         ? user.user_metadata.role
         : null),
+    nip:
+      typeof profileRow?.nip === "string" && profileRow.nip
+        ? profileRow.nip
+        : typeof user.user_metadata?.nip === "string"
+        ? user.user_metadata.nip
+        : null,
     grade:
       profileRow?.grade ??
       (typeof user.user_metadata?.grade === "string"
@@ -127,6 +135,10 @@ export async function getAuthenticatedProfile() {
     xp: currentXp,
     targetUniversity: profileRow?.target_university ?? null,
     targetMajor: profileRow?.target_major ?? null,
+    avatarUrl:
+      typeof profileRow?.avatar_url === "string" && profileRow.avatar_url
+        ? profileRow.avatar_url
+        : null,
     utbkDate,
     utbkCountdownDays: computeDaysUntilUtbk(utbkDate),
     utbkReadiness,

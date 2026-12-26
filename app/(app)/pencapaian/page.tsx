@@ -36,7 +36,7 @@ async function PencapaianLoader() {
       .eq("user_id", user.id),
     supabase
       .from("profiles")
-      .select("id, full_name, grade, xp, level, streak_days")
+      .select("id, full_name, grade, xp, level, streak_days, avatar_url")
       .order("xp", { ascending: false })
       .limit(10),
   ]);
@@ -158,6 +158,10 @@ async function PencapaianLoader() {
     level: typeof row.level === "number" ? row.level : 1,
     streakDays:
       typeof row.streak_days === "number" ? row.streak_days : 0,
+    avatarUrl:
+      typeof row.avatar_url === "string" && row.avatar_url
+        ? row.avatar_url
+        : null,
   }));
 
   return (

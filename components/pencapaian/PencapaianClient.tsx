@@ -44,6 +44,7 @@ export interface LeaderboardEntry {
   xp: number;
   level: number;
   streakDays: number;
+  avatarUrl: string | null;
 }
 
 interface PencapaianClientProps {
@@ -279,11 +280,20 @@ export function PencapaianClient({
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
                           <span
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white ${
                               isMe ? "bg-primary" : "bg-slate-400"
                             }`}
                           >
-                            {entry.fullName.charAt(0).toUpperCase()}
+                            {entry.avatarUrl ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={entry.avatarUrl}
+                                alt={entry.fullName}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              entry.fullName.charAt(0).toUpperCase()
+                            )}
                           </span>
                           <span className="text-heading font-semibold">
                             {entry.fullName}

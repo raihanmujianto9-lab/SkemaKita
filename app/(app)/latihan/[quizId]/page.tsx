@@ -11,7 +11,13 @@ function normalizeOptionKey(raw: unknown): OptionKey {
   const upper = String(raw ?? "A")
     .trim()
     .toUpperCase();
-  if (upper === "A" || upper === "B" || upper === "C" || upper === "D") {
+  if (
+    upper === "A" ||
+    upper === "B" ||
+    upper === "C" ||
+    upper === "D" ||
+    upper === "E"
+  ) {
     return upper;
   }
   return "A";
@@ -26,11 +32,18 @@ function mapQuestions(
         ? (row.options as Record<string, unknown>)
         : null;
 
-    const options: Record<OptionKey, string> = {
+    const rawE = row.option_e ?? optsObj?.E ?? optsObj?.e;
+    const options: Partial<Record<OptionKey, string>> & {
+      A: string;
+      B: string;
+      C: string;
+      D: string;
+    } = {
       A: String(row.option_a ?? optsObj?.A ?? optsObj?.a ?? ""),
       B: String(row.option_b ?? optsObj?.B ?? optsObj?.b ?? ""),
       C: String(row.option_c ?? optsObj?.C ?? optsObj?.c ?? ""),
       D: String(row.option_d ?? optsObj?.D ?? optsObj?.d ?? ""),
+      ...(rawE ? { E: String(rawE) } : {}),
     };
 
     return {

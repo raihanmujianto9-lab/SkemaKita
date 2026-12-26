@@ -9,6 +9,7 @@ import {
   BookOpenCheck,
   BotMessageSquare,
   CalendarCheck2,
+  ClipboardList,
   Flame,
   GraduationCap,
   Layers3,
@@ -20,6 +21,8 @@ import {
   Search,
   Trophy,
   User,
+  UserCircle,
+  Users,
   X,
   Zap,
 } from "lucide-react";
@@ -32,7 +35,7 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS = [
+const STUDENT_NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", href: "/", icon: LayoutDashboard },
   { id: "ai-tutor", label: "AI Tutor", href: "/ai-tutor", icon: BotMessageSquare },
   {
@@ -67,6 +70,35 @@ const NAV_ITEMS = [
   },
 ] as const;
 
+const GURU_NAV_ITEMS = [
+  {
+    id: "guru-dashboard",
+    label: "Dashboard Guru",
+    href: "/",
+    icon: LayoutDashboard,
+  },
+  { id: "guru-siswa", label: "Pantau Siswa", href: "/guru/siswa", icon: Users },
+  {
+    id: "guru-materi",
+    label: "Kelola Materi",
+    href: "/guru/materi",
+    icon: BookOpenCheck,
+  },
+  {
+    id: "guru-kuis",
+    label: "Kelola Kuis & Soal",
+    href: "/guru/kuis",
+    icon: ClipboardList,
+  },
+  {
+    id: "guru-kampus",
+    label: "Kelola Kampus",
+    href: "/guru/kampus",
+    icon: GraduationCap,
+  },
+  { id: "guru-profil", label: "Profil", href: "/profil", icon: UserCircle },
+] as const;
+
 export function AppShell({ profile, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -95,18 +127,27 @@ export function AppShell({ profile, children }: AppShellProps) {
         profile.targetUniversity ||
         "Belum diatur (lengkapi targetmu)";
 
+  const isGuru = profile.role === "guru";
+
   const isNavItemActive = (id: string, href: string) => {
-    if (id === "dashboard") return pathname === "/";
+    if (id === "dashboard" || id === "guru-dashboard") return pathname === "/";
     if (id === "ai-tutor") return pathname.startsWith("/ai-tutor");
     if (id === "study-planner") return pathname.startsWith("/planner");
     if (id === "flashcard-ai") return pathname.startsWith("/flashcard");
     if (id === "info-kuliah") return pathname.startsWith("/info-kuliah");
     if (id === "pencapaian") return pathname.startsWith("/pencapaian");
+    if (id === "guru-siswa") return pathname.startsWith("/guru/siswa");
+    if (id === "guru-materi") return pathname.startsWith("/guru/materi");
+    if (id === "guru-kuis") return pathname.startsWith("/guru/kuis");
+    if (id === "guru-kampus") return pathname.startsWith("/guru/kampus");
+    if (id === "guru-profil") return pathname.startsWith("/profil");
     if (id === "materi-soal") {
       return pathname.startsWith("/materi") || pathname.startsWith("/latihan");
     }
     return pathname === href;
   };
+
+  const navItems = isGuru ? GURU_NAV_ITEMS : STUDENT_NAV_ITEMS;
 
   return (
     <div className="min-h-screen bg-background text-body flex">
@@ -156,7 +197,7 @@ export function AppShell({ profile, children }: AppShellProps) {
 
           {/* Navigation Menu */}
           <nav className="space-y-1.5" aria-label="Navigasi utama">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = isNavItemActive(item.id, item.href);
               return (
@@ -183,42 +224,44 @@ export function AppShell({ profile, children }: AppShellProps) {
           </nav>
         </div>
 
-        {/* Bottom Target UTBK Card + Logout */}
+        {/* Bottom Target UTBK Card (Siswa only) + Logout */}
         <div className="p-4 space-y-3">
-          <div className="rounded-2xl border-2 border-dashed border-blue-200 bg-primary-light/60 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold text-primary">
-                {profile.utbkCountdownDays !== null
-                  ? profile.utbkCountdownDays > 0
-                    ? `H-${profile.utbkCountdownDays} Hari menuju UTBK`
-                    : profile.utbkCountdownDays === 0
-                    ? "Hari H UTBK!"
-                    : "UTBK telah berlalu"
-                  : "Target UTBK"}
+          {!isGuru && (
+            <div className="rounded-2xl border-2 border-dashed border-blue-200 bg-primary-light/60 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-primary">
+                  {profile.utbkCountdownDays !== null
+                    ? profile.utbkCountdownDays > 0
+                      ? `H-${profile.utbkCountdownDays} Hari menuju UTBK`
+                      : profile.utbkCountdownDays === 0
+                      ? "Hari H UTBK!"
+                      : "UTBK telah berlalu"
+                    : "Target UTBK"}
+                </p>
+                <Link
+                  href="/profil"
+                  title="Atur target & tanggal UTBK"
+                  aria-label="Edit target UTBK"
+                  className="rounded-lg p-1 text-primary/70 hover:bg-blue-100 hover:text-primary transition"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <p className="mt-0.5 text-xs text-muted line-clamp-2">
+                Impian: {targetDisplay}
               </p>
-              <Link
-                href="/profil"
-                title="Atur target & tanggal UTBK"
-                aria-label="Edit target UTBK"
-                className="rounded-lg p-1 text-primary/70 hover:bg-blue-100 hover:text-primary transition"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </Link>
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-blue-100">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-500"
+                  style={{ width: `${profile.utbkReadiness}%` }}
+                />
+              </div>
+              <p className="mt-2 text-xs font-semibold text-heading">
+                Kesiapan:{" "}
+                <span className="text-primary">{profile.utbkReadiness}%</span>
+              </p>
             </div>
-            <p className="mt-0.5 text-xs text-muted line-clamp-2">
-              Impian: {targetDisplay}
-            </p>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-blue-100">
-              <div
-                className="h-full rounded-full bg-primary transition-all duration-500"
-                style={{ width: `${profile.utbkReadiness}%` }}
-              />
-            </div>
-            <p className="mt-2 text-xs font-semibold text-heading">
-              Kesiapan:{" "}
-              <span className="text-primary">{profile.utbkReadiness}%</span>
-            </p>
-          </div>
+          )}
 
           <button
             type="button"
@@ -250,42 +293,52 @@ export function AppShell({ profile, children }: AppShellProps) {
               <Menu className="h-5 w-5" />
             </button>
 
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && searchQuery.trim()) {
-                    router.push(
-                      `/materi?q=${encodeURIComponent(searchQuery.trim())}`
-                    );
-                  }
-                }}
-                placeholder="Cari materi, rumus, AI tutor..."
-                className="w-full rounded-full border border-border bg-background py-2 pl-10 pr-4 text-sm text-heading placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 transition"
-              />
-            </div>
+            {!isGuru ? (
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && searchQuery.trim()) {
+                      router.push(
+                        `/materi?q=${encodeURIComponent(searchQuery.trim())}`
+                      );
+                    }
+                  }}
+                  placeholder="Cari materi, rumus, AI tutor..."
+                  className="w-full rounded-full border border-border bg-background py-2 pl-10 pr-4 text-sm text-heading placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 transition"
+                />
+              </div>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-light px-3 py-1.5 text-xs font-bold text-primary">
+                Mode Guru
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
-            {/* Streak Chip */}
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-error">
-              <Flame className="h-3.5 w-3.5 fill-current" />
-              <span>{profile.streakDays} Hari</span>
-            </div>
+            {!isGuru && (
+              <>
+                {/* Streak Chip */}
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-error">
+                  <Flame className="h-3.5 w-3.5 fill-current" />
+                  <span>{profile.streakDays} Hari</span>
+                </div>
 
-            {/* Level Chip (Clickable to open XP Guide) */}
-            <button
-              type="button"
-              onClick={() => setXpGuideOpen(true)}
-              title="Lihat panduan tugas XP & naik level"
-              className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-xs font-bold text-warning transition cursor-pointer"
-            >
-              <Zap className="h-3.5 w-3.5 fill-current" />
-              <span>Lvl {profile.level}</span>
-            </button>
+                {/* Level Chip (Clickable to open XP Guide) */}
+                <button
+                  type="button"
+                  onClick={() => setXpGuideOpen(true)}
+                  title="Lihat panduan tugas XP & naik level"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-xs font-bold text-warning transition cursor-pointer"
+                >
+                  <Zap className="h-3.5 w-3.5 fill-current" />
+                  <span>Lvl {profile.level}</span>
+                </button>
+              </>
+            )}
 
             {/* Notification Button */}
             <button
@@ -304,9 +357,18 @@ export function AppShell({ profile, children }: AppShellProps) {
                 onClick={() => setProfileMenuOpen((prev) => !prev)}
                 title={profile.fullName}
                 aria-label="Menu profil"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-primary hover:bg-primary-hover text-sm font-bold text-white shadow-sm transition cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary hover:bg-primary-hover text-sm font-bold text-white shadow-sm transition cursor-pointer"
               >
-                {profile.initial}
+                {profile.avatarUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={profile.avatarUrl}
+                    alt={profile.fullName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  profile.initial
+                )}
               </button>
 
               {profileMenuOpen && (
@@ -323,7 +385,9 @@ export function AppShell({ profile, children }: AppShellProps) {
                         {profile.fullName}
                       </p>
                       <p className="text-[11px] text-muted">
-                        Level {profile.level} &bull; {profile.xp} XP
+                        {isGuru
+                          ? `Guru${profile.nip ? ` • NIP ${profile.nip}` : ""}`
+                          : `Level ${profile.level} • ${profile.xp} XP`}
                       </p>
                     </div>
                     <Link
@@ -332,7 +396,9 @@ export function AppShell({ profile, children }: AppShellProps) {
                       className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-body hover:bg-primary-light hover:text-primary transition"
                     >
                       <User className="h-3.5 w-3.5" />
-                      <span>Profil &amp; Target UTBK</span>
+                      <span>
+                        {isGuru ? "Profil Guru" : "Profil & Target UTBK"}
+                      </span>
                     </Link>
                     <button
                       type="button"
@@ -358,11 +424,13 @@ export function AppShell({ profile, children }: AppShellProps) {
         </main>
       </div>
 
-      <XpGuideModal
-        open={xpGuideOpen}
-        onClose={() => setXpGuideOpen(false)}
-        xp={profile.xp}
-      />
+      {!isGuru && (
+        <XpGuideModal
+          open={xpGuideOpen}
+          onClose={() => setXpGuideOpen(false)}
+          xp={profile.xp}
+        />
+      )}
     </div>
   );
 }

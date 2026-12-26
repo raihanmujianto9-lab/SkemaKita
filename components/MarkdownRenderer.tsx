@@ -9,14 +9,50 @@ import "katex/dist/katex.min.css";
 interface MarkdownRendererProps {
   content: string;
   className?: string;
+  inline?: boolean;
+}
+
+function normalizeLatexBackslashes(raw: string): string {
+  // Convert double-escaped LaTeX commands (e.g. \\times, \\text, \\frac) to single backslash
+  return raw.replace(/\\\\([a-zA-Z]+)/g, "\\$1");
 }
 
 export function MarkdownRenderer({
   content,
   className = "",
+  inline = false,
 }: MarkdownRendererProps) {
   if (!content || !content.trim()) {
     return null;
+  }
+
+  const normalizedContent = normalizeLatexBackslashes(content);
+
+  if (inline) {
+    return (
+      <span
+        className={`skema-markdown-inline leading-relaxed break-words ${className}`}
+      >
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm, remarkMath]}
+          rehypePlugins={[rehypeKatex]}
+          components={{
+            p: ({ children }) => <span>{children}</span>,
+            strong: ({ children }) => (
+              <strong className="font-bold text-heading">{children}</strong>
+            ),
+            em: ({ children }) => <em className="italic">{children}</em>,
+            code: ({ children }) => (
+              <code className="rounded bg-slate-100 px-1 py-0.5 text-[0.9em] font-mono text-primary">
+                {children}
+              </code>
+            ),
+          }}
+        >
+          {normalizedContent}
+        </ReactMarkdown>
+      </span>
+    );
   }
 
   return (
@@ -98,7 +134,7 @@ export function MarkdownRenderer({
           hr: () => <hr className="my-4 border-border" />,
         }}
       >
-        {content}
+        {normalizedContent}
       </ReactMarkdown>
     </div>
   );

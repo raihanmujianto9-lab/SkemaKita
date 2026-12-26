@@ -8,6 +8,10 @@ import {
   type StudyPlanItem,
   type SubjectOption,
 } from "@/components/dashboard/DashboardClient";
+import {
+  GuruDashboardClient,
+  type GuruRecentActivity,
+} from "@/components/guru/GuruDashboardClient";
 import { getAuthenticatedProfile } from "@/lib/supabase/auth-profile";
 
 const THEME_PALETTE = ["#2563EB", "#FF6B6B", "#F59E0B", "#10B981"];
@@ -355,6 +359,92 @@ function buildDashboardAnalytics(params: {
 
 async function DashboardContent() {
   const { supabase, user, profile } = await getAuthenticatedProfile();
+
+  if (profile.role === "guru") {
+    const [
+      { count: totalStudents },
+      { count: totalMaterials },
+      { count: totalQuizzes },
+      { count: totalQuestions },
+      { count: totalUniversities },
+      { count: totalMajors },
+      { data: recentAttemptRows },
+      { data: studentNameRows },
+      { data: quizTitleRows },
+    ] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "siswa"),
+      supabase.from("materials").select("id", { count: "exact", head: true }),
+      supabase.from("quizzes").select("id", { count: "exact", head: true }),
+      supabase.from("questions").select("id", { count: "exact", head: true }),
+      supabase
+        .from("universities")
+        .select("id", { count: "exact", head: true }),
+      supabase
+        .from("university_majors")
+        .select("id", { count: "exact", head: true }),
+      supabase
+        .from("quiz_attempts")
+        .select(
+          "id, user_id, quiz_id, score, correct_count, total_questions, created_at"
+        )
+        .order("created_at", { ascending: false })
+        .limit(8),
+      supabase
+        .from("profiles")
+        .select("id, full_name")
+        .eq("role", "siswa"),
+      supabase.from("quizzes").select("id, title"),
+    ]);
+
+    const studentMap = new Map<string, string>(
+      (studentNameRows ?? []).map((s) => [
+        String(s.id),
+        String(s.full_name ?? "Siswa"),
+      ])
+    );
+    const quizMap = new Map<string, string>(
+      (quizTitleRows ?? []).map((q) => [
+        String(q.id),
+        String(q.title ?? "Latihan Soal"),
+      ])
+    );
+
+    const recentActivities: GuruRecentActivity[] = (
+      recentAttemptRows ?? []
+    ).map((a) => ({
+      id: String(a.id),
+      studentName: a.user_id
+        ? studentMap.get(String(a.user_id)) ?? "Siswa"
+        : "Siswa",
+      quizTitle: a.quiz_id
+        ? quizMap.get(String(a.quiz_id)) ?? "Latihan Soal"
+        : "Latihan Soal",
+      score: typeof a.score === "number" ? a.score : 0,
+      correctCount: typeof a.correct_count === "number" ? a.correct_count : 0,
+      totalQuestions:
+        typeof a.total_questions === "number" ? a.total_questions : 0,
+      createdAt: a.created_at ?? null,
+    }));
+
+    return (
+      <GuruDashboardClient
+        firstName={profile.firstName}
+        nip={profile.nip}
+        stats={{
+          totalStudents: totalStudents ?? 0,
+          totalMaterials: totalMaterials ?? 0,
+          totalQuizzes: totalQuizzes ?? 0,
+          totalQuestions: totalQuestions ?? 0,
+          totalUniversities: totalUniversities ?? 0,
+          totalMajors: totalMajors ?? 0,
+        }}
+        recentActivities={recentActivities}
+      />
+    );
+  }
 
   const [
     { data: studyPlanRows },

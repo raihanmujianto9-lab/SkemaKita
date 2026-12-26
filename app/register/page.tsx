@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
-  BookOpenCheck,
+  BadgeCheck,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -13,20 +13,21 @@ import {
   Loader2,
   Lock,
   Mail,
+  ShieldCheck,
   User,
   UserPlus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type UserRole = "siswa" | "guru";
 type GradeLevel = "X" | "XI" | "XII";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const [registerTab, setRegisterTab] = useState<"siswa" | "guru">("siswa");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [nip, setNip] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<UserRole>("siswa");
   const [grade, setGrade] = useState<GradeLevel>("XII");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -41,20 +42,76 @@ export default function RegisterPage() {
 
     try {
       const supabase = createClient();
+
+      if (registerTab === "guru") {
+        const cleanNip = nip.replace(/\s+/g, "").trim();
+        const res = await fetch("/api/auth/register-guru", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            nip: cleanNip,
+            full_name: fullName.trim(),
+            password,
+          }),
+        });
+
+        const data = (await res.json()) as {
+          success?: boolean;
+          email?: string;
+          error?: string;
+        };
+
+        if (!res.ok) {
+          setError(data.error ?? "Gagal mendaftarkan akun guru.");
+          return;
+        }
+
+        // Auto-login as guru
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: data.email ?? `${cleanNip}@guru.skemakita.id`,
+          password,
+        });
+
+        if (signInError) {
+          setSuccessMessage(
+            "Akun guru berhasil dibuat! Silakan masuk melalui tab Guru di halaman Masuk."
+          );
+          return;
+        }
+
+        router.push("/");
+        router.refresh();
+        return;
+      }
+
+      // Siswa registration
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
           data: {
             full_name: fullName.trim(),
-            role,
-            grade: role === "siswa" ? grade : null,
+            role: "siswa",
+            grade,
           },
         },
       });
 
       if (signUpError) {
-        setError(signUpError.message);
+        if (signUpError.message.toLowerCase().includes("already registered")) {
+          setError(
+            "Email ini sudah terdaftar. Silakan masuk (login) atau gunakan fitur Lupa Kata Sandi."
+          );
+        } else {
+          setError(signUpError.message);
+        }
+        return;
+      }
+
+      if (data?.user?.identities && data.user.identities.length === 0) {
+        setError(
+          "Email ini sudah terdaftar. Silakan masuk (login) atau gunakan fitur Lupa Kata Sandi."
+        );
         return;
       }
 
@@ -101,9 +158,49 @@ export default function RegisterPage() {
 
         {/* Auth Card */}
         <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <h1 className="text-xl font-bold text-heading">Daftar Akun</h1>
+          {/* Tab Switch */}
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-background p-1 mb-5">
+            <button
+              type="button"
+              onClick={() => {
+                setRegisterTab("siswa");
+                setError(null);
+                setSuccessMessage(null);
+              }}
+              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
+                registerTab === "siswa"
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-body hover:text-primary"
+              }`}
+            >
+              <GraduationCap className="h-4 w-4" />
+              <span>Daftar Siswa</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRegisterTab("guru");
+                setError(null);
+                setSuccessMessage(null);
+              }}
+              className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
+                registerTab === "guru"
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-body hover:text-primary"
+              }`}
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>Daftar Guru</span>
+            </button>
+          </div>
+
+          <h1 className="text-xl font-bold text-heading">
+            {registerTab === "guru" ? "Daftar Akun Guru" : "Daftar Akun Siswa"}
+          </h1>
           <p className="mt-1 text-xs text-muted">
-            Lengkapi data di bawah untuk membuat akun SkemaKita.
+            {registerTab === "guru"
+              ? "Masukkan NIP resmi yang terdaftar untuk membuat akun Guru."
+              : "Lengkapi data di bawah untuk membuat akun siswa SkemaKita."}
           </p>
 
           {error && (
@@ -150,34 +247,60 @@ export default function RegisterPage() {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Andi Pratama"
+                  placeholder={
+                    registerTab === "guru"
+                      ? "Budi Santoso, S.Pd."
+                      : "Andi Pratama"
+                  }
                   className="w-full rounded-xl border border-border bg-background py-2.5 pl-10 pr-4 text-sm text-heading placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 transition"
                 />
               </div>
             </div>
 
-            {/* Email */}
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-xs font-semibold text-heading mb-1.5"
-              >
-                Email
-              </label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
-                <input
-                  id="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="andi@sekolah.sch.id"
-                  className="w-full rounded-xl border border-border bg-background py-2.5 pl-10 pr-4 text-sm text-heading placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 transition"
-                />
+            {registerTab === "siswa" ? (
+              <div>
+                <label
+                  htmlFor="email"
+                  className="block text-xs font-semibold text-heading mb-1.5"
+                >
+                  Email
+                </label>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+                  <input
+                    id="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="andi@sekolah.sch.id"
+                    className="w-full rounded-xl border border-border bg-background py-2.5 pl-10 pr-4 text-sm text-heading placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 transition"
+                  />
+                </div>
               </div>
-            </div>
+            ) : (
+              <div>
+                <label
+                  htmlFor="nip"
+                  className="block text-xs font-semibold text-heading mb-1.5"
+                >
+                  NIP Guru
+                </label>
+                <div className="relative">
+                  <BadgeCheck className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+                  <input
+                    id="nip"
+                    type="text"
+                    required
+                    value={nip}
+                    onChange={(e) => setNip(e.target.value)}
+                    placeholder="198501012010011001"
+                    className="w-full rounded-xl border border-border bg-background py-2.5 pl-10 pr-4 text-sm text-heading placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 transition"
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Password */}
             <div>
@@ -219,41 +342,8 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Role Selector */}
-            <div>
-              <span className="block text-xs font-semibold text-heading mb-1.5">
-                Peran (Role)
-              </span>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setRole("siswa")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 px-3 text-xs font-bold transition cursor-pointer ${
-                    role === "siswa"
-                      ? "border-primary bg-primary-light text-primary"
-                      : "border-border bg-background text-body hover:bg-slate-50"
-                  }`}
-                >
-                  <GraduationCap className="h-4 w-4" />
-                  <span>Siswa</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRole("guru")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 px-3 text-xs font-bold transition cursor-pointer ${
-                    role === "guru"
-                      ? "border-primary bg-primary-light text-primary"
-                      : "border-border bg-background text-body hover:bg-slate-50"
-                  }`}
-                >
-                  <BookOpenCheck className="h-4 w-4" />
-                  <span>Guru</span>
-                </button>
-              </div>
-            </div>
-
             {/* Grade Selector (when Siswa) */}
-            {role === "siswa" && (
+            {registerTab === "siswa" && (
               <div>
                 <span className="block text-xs font-semibold text-heading mb-1.5">
                   Kelas
@@ -290,7 +380,11 @@ export default function RegisterPage() {
               ) : (
                 <>
                   <UserPlus className="h-4 w-4" />
-                  <span>Daftar Sekarang</span>
+                  <span>
+                    {registerTab === "guru"
+                      ? "Daftar sebagai Guru"
+                      : "Daftar Sekarang"}
+                  </span>
                 </>
               )}
             </button>

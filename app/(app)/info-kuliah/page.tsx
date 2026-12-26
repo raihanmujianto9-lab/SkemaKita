@@ -28,15 +28,21 @@ async function InfoKuliahLoader() {
       id: String(row.id),
       universityId: uniId,
       name: String(row.name ?? "Program Studi"),
-      category: String(row.category ?? row.major_group ?? "Saintek"),
+      category: String(
+        row.faculty_group ?? row.category ?? row.major_group ?? "Saintek"
+      ),
       estimatedUtbkScore:
-        typeof row.estimated_utbk_score === "number"
+        typeof row.utbk_score_estimate === "number"
+          ? row.utbk_score_estimate
+          : typeof row.estimated_utbk_score === "number"
           ? row.estimated_utbk_score
           : typeof row.avg_utbk_score === "number"
           ? row.avg_utbk_score
           : null,
       estimatedSnbpGrade:
-        typeof row.estimated_snbp_grade === "number"
+        typeof row.snbp_avg_estimate === "number"
+          ? row.snbp_avg_estimate
+          : typeof row.estimated_snbp_grade === "number"
           ? row.estimated_snbp_grade
           : typeof row.avg_snbp_grade === "number"
           ? row.avg_snbp_grade
@@ -57,13 +63,17 @@ async function InfoKuliahLoader() {
       city: String(row.city ?? "Indonesia"),
       accreditation: String(row.accreditation ?? "Unggul"),
       estimatedUtbkScore:
-        typeof row.estimated_utbk_score === "number"
+        typeof row.avg_utbk_estimate === "number"
+          ? row.avg_utbk_estimate
+          : typeof row.estimated_utbk_score === "number"
           ? row.estimated_utbk_score
           : typeof row.avg_utbk_score === "number"
           ? row.avg_utbk_score
           : null,
       estimatedSnbpGrade:
-        typeof row.estimated_snbp_grade === "number"
+        typeof row.avg_snbp_estimate === "number"
+          ? row.avg_snbp_estimate
+          : typeof row.estimated_snbp_grade === "number"
           ? row.estimated_snbp_grade
           : typeof row.avg_snbp_grade === "number"
           ? row.avg_snbp_grade
