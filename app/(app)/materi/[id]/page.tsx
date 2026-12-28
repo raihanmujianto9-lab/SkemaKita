@@ -55,12 +55,20 @@ async function MaterialDetailLoader({
             : null,
         title: materialRow.title ?? "Materi Pembelajaran",
         subjectName,
-        grade: materialRow.grade ?? null,
+        grade: materialRow.grade_level ?? materialRow.grade ?? null,
         estimatedMinutes:
           typeof materialRow.estimated_minutes === "number"
             ? materialRow.estimated_minutes
             : 15,
         content: materialRow.content ?? "",
+        pdfUrl:
+          typeof materialRow.pdf_url === "string" && materialRow.pdf_url
+            ? materialRow.pdf_url
+            : null,
+        pdfName:
+          typeof materialRow.pdf_name === "string" && materialRow.pdf_name
+            ? materialRow.pdf_name
+            : null,
       }}
       alreadyCompleted={Boolean(existingLog)}
     />

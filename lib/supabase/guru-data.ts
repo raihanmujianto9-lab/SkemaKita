@@ -10,6 +10,10 @@ import type {
   GuruUniversity,
 } from "@/components/guru/types";
 import { getAuthenticatedProfile } from "@/lib/supabase/auth-profile";
+import {
+  normalizeGrade,
+  normalizeMaterialGrade,
+} from "@/lib/utils/grade";
 
 function normalizeQuizType(raw: unknown): GuruQuiz["quizType"] {
   const val = String(raw ?? "harian").toLowerCase();
@@ -114,7 +118,7 @@ export async function getGuruStudentsData() {
     return {
       id,
       fullName: String(s.full_name ?? "Siswa"),
-      grade: s.grade ?? null,
+      grade: normalizeGrade(s.grade),
       avatarUrl:
         typeof s.avatar_url === "string" && s.avatar_url ? s.avatar_url : null,
       targetUniversity: s.target_university ?? null,
@@ -141,9 +145,7 @@ export async function getGuruMaterialsData() {
       .order("name", { ascending: true }),
     supabase
       .from("materials")
-      .select(
-        "id, subject_id, grade, chapter_number, title, summary, estimated_minutes, content"
-      )
+      .select("*")
       .order("chapter_number", { ascending: true }),
   ]);
 
@@ -155,13 +157,15 @@ export async function getGuruMaterialsData() {
   const materials: GuruMaterial[] = (materialRows ?? []).map((m) => ({
     id: String(m.id),
     subjectId: typeof m.subject_id === "number" ? m.subject_id : null,
-    grade: String(m.grade ?? "X"),
+    grade: normalizeMaterialGrade(m.grade_level ?? m.grade),
     chapterNumber: typeof m.chapter_number === "number" ? m.chapter_number : 1,
     title: String(m.title ?? ""),
     summary: String(m.summary ?? ""),
     estimatedMinutes:
       typeof m.estimated_minutes === "number" ? m.estimated_minutes : 15,
     content: String(m.content ?? ""),
+    pdfUrl: typeof m.pdf_url === "string" && m.pdf_url ? m.pdf_url : null,
+    pdfName: typeof m.pdf_name === "string" && m.pdf_name ? m.pdf_name : null,
   }));
 
   return { subjects, materials };

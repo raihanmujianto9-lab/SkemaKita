@@ -16,7 +16,7 @@ interface GuruStudentsTabProps {
   students: GuruStudent[];
 }
 
-const GRADE_FILTERS = ["Semua", "X", "XI", "XII"] as const;
+const GRADE_FILTERS = ["Semua", "10", "11", "12"] as const;
 
 function formatAttemptDate(raw: string | null): string {
   if (!raw) return "-";
@@ -53,8 +53,44 @@ export function GuruStudentsTab({ students }: GuruStudentsTabProps) {
     });
   }, [students, query, gradeFilter]);
 
+  const count10 = students.filter((s) => s.grade === "10").length;
+  const count11 = students.filter((s) => s.grade === "11").length;
+  const count12 = students.filter((s) => s.grade === "12").length;
+
   return (
     <div className="space-y-5">
+      {/* Grade Summary Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <div className="rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <p className="text-[11px] font-bold uppercase text-muted">
+            Total Siswa
+          </p>
+          <p className="mt-1 text-2xl font-extrabold text-heading">
+            {students.length}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <p className="text-[11px] font-bold uppercase text-muted">
+            Kelas 10
+          </p>
+          <p className="mt-1 text-2xl font-extrabold text-primary">{count10}</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <p className="text-[11px] font-bold uppercase text-muted">
+            Kelas 11
+          </p>
+          <p className="mt-1 text-2xl font-extrabold text-success">{count11}</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <p className="text-[11px] font-bold uppercase text-muted">
+            Kelas 12
+          </p>
+          <p className="mt-1 text-2xl font-extrabold text-secondary">
+            {count12}
+          </p>
+        </div>
+      </div>
+
       {/* Filter Bar */}
       <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-sm">
@@ -151,7 +187,13 @@ export function GuruStudentsTab({ students }: GuruStudentsTabProps) {
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-xs font-semibold text-body">
-                        {student.grade ? `Kelas ${student.grade}` : "-"}
+                        {student.grade ? (
+                          <span className="inline-flex rounded-full border border-blue-200 bg-primary-light px-2.5 py-0.5 text-[11px] font-bold text-primary">
+                            Kelas {student.grade}
+                          </span>
+                        ) : (
+                          "-"
+                        )}
                       </td>
                       <td className="px-4 py-3.5 text-xs text-muted max-w-[220px] truncate">
                         {target}

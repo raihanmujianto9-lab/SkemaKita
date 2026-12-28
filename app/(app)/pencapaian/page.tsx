@@ -5,6 +5,7 @@ import {
   type LeaderboardEntry,
 } from "@/components/pencapaian/PencapaianClient";
 import { getAuthenticatedProfile } from "@/lib/supabase/auth-profile";
+import { normalizeGrade } from "@/lib/utils/grade";
 
 async function PencapaianLoader() {
   const { supabase, user, profile } = await getAuthenticatedProfile();
@@ -37,8 +38,9 @@ async function PencapaianLoader() {
     supabase
       .from("profiles")
       .select("id, full_name, grade, xp, level, streak_days, avatar_url")
+      .eq("role", "siswa")
       .order("xp", { ascending: false })
-      .limit(10),
+      .limit(100),
   ]);
 
   const logsCount = completedMaterialsCount ?? 0;
@@ -153,7 +155,7 @@ async function PencapaianLoader() {
   const leaderboard: LeaderboardEntry[] = (leaderboardRows ?? []).map((row) => ({
     id: String(row.id),
     fullName: String(row.full_name ?? "Siswa SkemaKita"),
-    grade: row.grade ?? null,
+    grade: normalizeGrade(row.grade),
     xp: typeof row.xp === "number" ? row.xp : 0,
     level: typeof row.level === "number" ? row.level : 1,
     streakDays:
@@ -167,6 +169,7 @@ async function PencapaianLoader() {
   return (
     <PencapaianClient
       currentUserId={user.id}
+      studentGrade={normalizeGrade(profile.grade)}
       fullName={profile.fullName}
       xp={profile.xp}
       streakDays={profile.streakDays}

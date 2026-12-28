@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   Award,
   Briefcase,
+  Calculator,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -637,35 +639,49 @@ export function InfoKuliahClient({
                           </h3>
                         </div>
 
-                        <button
-                          type="button"
-                          disabled={isSavingThis || isCurrentTarget}
-                          onClick={() =>
-                            void saveTargetToProfile(
-                              selectedUniversity.name,
-                              major.name,
-                              major.id
-                            )
-                          }
-                          className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition shrink-0 cursor-pointer ${
-                            isCurrentTarget
-                              ? "bg-emerald-50 text-success border border-emerald-200 cursor-default"
-                              : "bg-primary hover:bg-primary-hover text-white shadow-xs disabled:opacity-60"
-                          }`}
-                        >
-                          {isSavingThis ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : isCurrentTarget ? (
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                          ) : (
-                            <Sparkles className="h-3.5 w-3.5" />
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {selectedUniversity.type === "PTN" && (
+                            <Link
+                              href={`/rasionalisasi?univ=${encodeURIComponent(
+                                selectedUniversity.id
+                              )}&major=${encodeURIComponent(major.id)}`}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-primary-light hover:bg-primary hover:text-white px-3 py-2 text-xs font-bold text-primary transition"
+                            >
+                              <Calculator className="h-3.5 w-3.5" />
+                              <span>Cek Peluang</span>
+                            </Link>
                           )}
-                          <span>
-                            {isCurrentTarget
-                              ? "Target Impianmu"
-                              : "Jadikan Target Impian"}
-                          </span>
-                        </button>
+
+                          <button
+                            type="button"
+                            disabled={isSavingThis || isCurrentTarget}
+                            onClick={() =>
+                              void saveTargetToProfile(
+                                selectedUniversity.name,
+                                major.name,
+                                major.id
+                              )
+                            }
+                            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                              isCurrentTarget
+                                ? "bg-emerald-50 text-success border border-emerald-200 cursor-default"
+                                : "bg-primary hover:bg-primary-hover text-white shadow-xs disabled:opacity-60"
+                            }`}
+                          >
+                            {isSavingThis ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : isCurrentTarget ? (
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            ) : (
+                              <Sparkles className="h-3.5 w-3.5" />
+                            )}
+                            <span>
+                              {isCurrentTarget
+                                ? "Target Impianmu"
+                                : "Jadikan Target Impian"}
+                            </span>
+                          </button>
+                        </div>
                       </div>
 
                       {selectedUniversity.type === "PTS" ? (

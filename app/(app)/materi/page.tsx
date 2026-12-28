@@ -6,6 +6,10 @@ import {
   type SubjectItem,
 } from "@/components/materi/MateriHubClient";
 import { getAuthenticatedProfile } from "@/lib/supabase/auth-profile";
+import {
+  normalizeGrade,
+  normalizeMaterialGrade,
+} from "@/lib/utils/grade";
 
 function stripMarkdownPreview(raw: string | null | undefined): string {
   if (!raw) return "";
@@ -21,7 +25,7 @@ async function MateriContent({
 }: {
   searchParamsPromise: Promise<{ q?: string }>;
 }) {
-  const [{ supabase }, resolvedParams] = await Promise.all([
+  const [{ supabase, profile }, resolvedParams] = await Promise.all([
     getAuthenticatedProfile(),
     searchParamsPromise,
   ]);
@@ -37,9 +41,7 @@ async function MateriContent({
       .order("name", { ascending: true }),
     supabase
       .from("materials")
-      .select(
-        "id, subject_id, grade, chapter_number, title, summary, content, estimated_minutes"
-      )
+      .select("*")
       .order("chapter_number", { ascending: true }),
     supabase
       .from("quizzes")
@@ -75,7 +77,7 @@ async function MateriContent({
       chapterNumber:
         typeof row.chapter_number === "number" ? row.chapter_number : null,
       title: row.title ?? "Materi Pembelajaran",
-      grade: row.grade ?? null,
+      grade: normalizeMaterialGrade(row.grade_level ?? row.grade),
       estimatedMinutes:
         typeof row.estimated_minutes === "number" ? row.estimated_minutes : 15,
       summary: row.summary || stripMarkdownPreview(row.content),
@@ -91,7 +93,7 @@ async function MateriContent({
       subjectName: subject?.name ?? "Umum",
       subjectColor: subject?.colorHex ?? null,
       title: row.title ?? "Latihan Soal",
-      grade: row.grade ?? null,
+      grade: row.grade ? normalizeMaterialGrade(row.grade) : "semua",
       type: row.quiz_type ?? "Soal Harian",
       durationMinutes:
         typeof row.duration_minutes === "number" ? row.duration_minutes : 20,
@@ -104,6 +106,7 @@ async function MateriContent({
       subjects={subjects}
       materials={materials}
       quizzes={quizzes}
+      studentGrade={normalizeGrade(profile.grade)}
       initialSearch={resolvedParams.q ?? ""}
       queryErrors={queryErrors}
     />

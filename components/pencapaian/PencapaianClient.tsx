@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowRight,
   Award,
@@ -49,12 +49,20 @@ export interface LeaderboardEntry {
 
 interface PencapaianClientProps {
   currentUserId: string;
+  studentGrade?: "10" | "11" | "12" | null;
   fullName: string;
   xp: number;
   streakDays: number;
   badges: BadgeStatusItem[];
   leaderboard: LeaderboardEntry[];
 }
+
+const LEADERBOARD_FILTERS = [
+  { id: "10", label: "Kelas 10" },
+  { id: "11", label: "Kelas 11" },
+  { id: "12", label: "Kelas 12" },
+  { id: "all", label: "Semua" },
+] as const;
 
 function renderBadgeIcon(icon: BadgeStatusItem["icon"]) {
   switch (icon) {
@@ -73,6 +81,7 @@ function renderBadgeIcon(icon: BadgeStatusItem["icon"]) {
 
 export function PencapaianClient({
   currentUserId,
+  studentGrade = null,
   fullName,
   xp,
   streakDays,
@@ -83,6 +92,17 @@ export function PencapaianClient({
     null
   );
   const [xpGuideOpen, setXpGuideOpen] = useState(false);
+  const [gradeFilter, setGradeFilter] = useState<string>(
+    studentGrade ?? "all"
+  );
+
+  const visibleLeaderboard = useMemo(() => {
+    const filtered =
+      gradeFilter === "all"
+        ? leaderboard
+        : leaderboard.filter((entry) => entry.grade === gradeFilter);
+    return filtered.slice(0, 10);
+  }, [gradeFilter, leaderboard]);
 
   const computedLevel = Math.floor(xp / 100) + 1;
   const xpInCurrentLevel = xp % 100;
@@ -232,11 +252,30 @@ export function PencapaianClient({
 
       {/* Leaderboard Table */}
       <section className="rounded-2xl border border-border bg-card p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4">
-        <div className="flex items-center gap-2">
-          <Crown className="h-5 w-5 text-warning" />
-          <h2 className="text-base sm:text-lg font-bold text-heading">
-            Peringkat Kelas (Top 10 XP)
-          </h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Crown className="h-5 w-5 text-warning" />
+            <h2 className="text-base sm:text-lg font-bold text-heading">
+              Peringkat Kelas (Top 10 XP)
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {LEADERBOARD_FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setGradeFilter(f.id)}
+                className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                  gradeFilter === f.id
+                    ? "border-primary bg-primary text-white"
+                    : "border-border bg-background text-body hover:bg-slate-50"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="overflow-x-auto rounded-xl border border-border">
@@ -252,17 +291,17 @@ export function PencapaianClient({
               </tr>
             </thead>
             <tbody>
-              {leaderboard.length === 0 ? (
+              {visibleLeaderboard.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
                     className="px-4 py-8 text-center text-xs text-muted"
                   >
-                    Belum ada data peringkat tersedia.
+                    Belum ada data peringkat untuk filter kelas ini.
                   </td>
                 </tr>
               ) : (
-                leaderboard.map((entry, idx) => {
+                visibleLeaderboard.map((entry, idx) => {
                   const isMe = entry.id === currentUserId;
                   const rank = idx + 1;
                   return (

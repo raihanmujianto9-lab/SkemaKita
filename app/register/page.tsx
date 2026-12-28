@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type GradeLevel = "X" | "XI" | "XII";
+type GradeLevel = "10" | "11" | "12";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -28,7 +28,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [nip, setNip] = useState("");
   const [password, setPassword] = useState("");
-  const [grade, setGrade] = useState<GradeLevel>("XII");
+  const [grade, setGrade] = useState<GradeLevel>("12");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -349,7 +349,7 @@ export default function RegisterPage() {
                   Kelas
                 </span>
                 <div className="grid grid-cols-3 gap-2.5">
-                  {(["X", "XI", "XII"] as GradeLevel[]).map((item) => (
+                  {(["10", "11", "12"] as GradeLevel[]).map((item) => (
                     <button
                       key={item}
                       type="button"

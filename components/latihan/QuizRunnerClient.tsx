@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  BotMessageSquare,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -24,6 +25,10 @@ import {
   calculateLevel,
   computeNextQuizStreak,
 } from "@/lib/supabase/xp-streak";
+import {
+  TUTOR_PROMPT_STORAGE_KEY,
+  buildMistakeTutorPrompt,
+} from "@/lib/utils/tutor-handoff";
 
 export type OptionKey = "A" | "B" | "C" | "D" | "E";
 
@@ -160,6 +165,101 @@ export function QuizRunnerClient({
         });
       }
 
+      // Save wrong answers to mistake_bank (check existing by user_id + question_text, update or insert)
+      const wrongQuestions = questions.filter((q) => {
+        const userAns = String(answers[q.id] ?? "").trim().toUpperCase();
+        const correctAns = String(q.correctAnswer ?? "").trim().toUpperCase();
+        return userAns !== correctAns;
+      });
+
+      if (wrongQuestions.length > 0) {
+        const nowIso = new Date().toISOString();
+        const mistakeErrors: string[] = [];
+
+        for (const q of wrongQuestions) {
+          const userAns = String(answers[q.id] ?? "").trim().toUpperCase() || "-";
+          const correctAns = String(q.correctAnswer ?? "").trim().toUpperCase();
+          const optionsArray = OPTION_KEYS.filter((k) =>
+            Boolean(q.options[k])
+          ).map((k) => ({
+            key: k,
+            text: q.options[k] ?? "",
+          }));
+
+          const { data: existingRow, error: selectErr } = await supabase
+            .from("mistake_bank")
+            .select("id, wrong_count")
+            .eq("user_id", userId)
+            .eq("question_text", q.questionText)
+            .maybeSingle();
+
+          if (selectErr) {
+            console.error("Error checking mistake_bank:", selectErr);
+            mistakeErrors.push(selectErr.message);
+            continue;
+          }
+
+          if (existingRow?.id) {
+            const nextWrongCount =
+              (typeof existingRow.wrong_count === "number"
+                ? existingRow.wrong_count
+                : 1) + 1;
+            const { error: updateErr } = await supabase
+              .from("mistake_bank")
+              .update({
+                quiz_id: String(quiz.id),
+                question_id: String(q.id),
+                quiz_title: quiz.title,
+                subject_name: quiz.subjectName,
+                options: optionsArray,
+                correct_answer: correctAns,
+                user_answer: userAns,
+                explanation: q.explanation,
+                is_mastered: false,
+                wrong_count: nextWrongCount,
+                last_attempted_at: nowIso,
+              })
+              .eq("id", existingRow.id);
+
+            if (updateErr) {
+              console.error("Error updating mistake_bank:", updateErr);
+              mistakeErrors.push(updateErr.message);
+            }
+          } else {
+            const { error: insertErr } = await supabase
+              .from("mistake_bank")
+              .insert({
+                user_id: userId,
+                quiz_id: String(quiz.id),
+                question_id: String(q.id),
+                quiz_title: quiz.title,
+                subject_name: quiz.subjectName,
+                question_text: q.questionText,
+                options: optionsArray,
+                correct_answer: correctAns,
+                user_answer: userAns,
+                explanation: q.explanation,
+                is_mastered: false,
+                wrong_count: 1,
+                last_attempted_at: nowIso,
+              });
+
+            if (insertErr) {
+              console.error("Error inserting mistake_bank:", insertErr);
+              mistakeErrors.push(insertErr.message);
+            }
+          }
+        }
+
+        if (mistakeErrors.length > 0) {
+          setSaveError((prev) =>
+            prev
+              ? `${prev} | Buku Salah: ${mistakeErrors[0]}`
+              : `Gagal menyimpan ke Buku Salah: ${mistakeErrors[0]}`
+          );
+        }
+      }
+
       setSubmitted(true);
       router.refresh();
     } catch {
@@ -179,6 +279,9 @@ export function QuizRunnerClient({
     gradingResult.total,
     lastStreakDate,
     quiz.id,
+    quiz.subjectName,
+    quiz.title,
+    questions,
     router,
     secondsLeft,
     showXpToast,
@@ -443,19 +546,47 @@ export function QuizRunnerClient({
                     )}
                   </div>
 
-                  {/* Explanation Box */}
-                  <div className="mt-4 rounded-xl border border-blue-100 bg-primary-light/60 p-4">
-                    <p className="text-xs font-bold text-primary">
-                      Pembahasan (Kunci Jawaban: {q.correctAnswer})
-                    </p>
-                    <div className="mt-1.5">
-                      <MarkdownRenderer
-                        content={
-                          q.explanation ||
-                          "Tidak ada catatan pembahasan tambahan untuk soal ini."
-                        }
-                        className="text-xs sm:text-sm text-body"
-                      />
+                  {/* Explanation Box + Tanya AI Tutor */}
+                  <div className="mt-4 rounded-xl border border-blue-100 bg-primary-light/60 p-4 space-y-3">
+                    <div>
+                      <p className="text-xs font-bold text-primary">
+                        Pembahasan (Kunci Jawaban: {q.correctAnswer})
+                      </p>
+                      <div className="mt-1.5">
+                        <MarkdownRenderer
+                          content={
+                            q.explanation ||
+                            "Tidak ada catatan pembahasan tambahan untuk soal ini."
+                          }
+                          className="text-xs sm:text-sm text-body"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          try {
+                            const prompt = buildMistakeTutorPrompt({
+                              questionText: q.questionText,
+                              correctAnswer: q.correctAnswer,
+                              userAnswer,
+                            });
+                            window.sessionStorage.setItem(
+                              TUTOR_PROMPT_STORAGE_KEY,
+                              prompt
+                            );
+                          } catch {
+                            // Ignore storage error
+                          }
+                          router.push("/ai-tutor");
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary-hover px-3.5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+                      >
+                        <BotMessageSquare className="h-3.5 w-3.5" />
+                        <span>Tanya AI Tutor</span>
+                      </button>
                     </div>
                   </div>
                 </div>

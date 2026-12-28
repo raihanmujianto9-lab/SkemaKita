@@ -13,6 +13,7 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
+import { formatGradeLabel } from "@/lib/utils/grade";
 
 export interface SubjectItem {
   id: string;
@@ -49,11 +50,17 @@ interface MateriHubClientProps {
   subjects: SubjectItem[];
   materials: MaterialItem[];
   quizzes: QuizItem[];
+  studentGrade?: "10" | "11" | "12" | null;
   initialSearch?: string;
   queryErrors?: string[];
 }
 
-const GRADE_FILTERS = ["Semua", "X", "XI", "XII"] as const;
+const GRADE_FILTERS = [
+  { id: "10", label: "Kelas 10" },
+  { id: "11", label: "Kelas 11" },
+  { id: "12", label: "Kelas 12" },
+  { id: "Semua", label: "Semua" },
+] as const;
 
 function getQuizBadgeStyle(type: string): string {
   const normalized = type.toLowerCase();
@@ -70,13 +77,18 @@ export function MateriHubClient({
   subjects,
   materials,
   quizzes,
+  studentGrade = null,
   initialSearch = "",
   queryErrors = [],
 }: MateriHubClientProps) {
   const [activeTab, setActiveTab] = useState<"materi" | "latihan">("materi");
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>("all");
-  const [selectedGrade, setSelectedGrade] = useState<string>("Semua");
+  const [selectedGrade, setSelectedGrade] = useState<string>(
+    studentGrade ?? "Semua"
+  );
   const [query, setQuery] = useState<string>(initialSearch);
+
+  const effectiveGrade = selectedGrade;
 
   const filteredMaterials = useMemo(() => {
     return materials.filter((item) => {
@@ -86,7 +98,11 @@ export function MateriHubClient({
       ) {
         return false;
       }
-      if (selectedGrade !== "Semua" && item.grade !== selectedGrade) {
+      if (
+        effectiveGrade !== "Semua" &&
+        item.grade !== "semua" &&
+        item.grade !== effectiveGrade
+      ) {
         return false;
       }
       if (query.trim()) {
@@ -98,7 +114,7 @@ export function MateriHubClient({
       }
       return true;
     });
-  }, [materials, selectedSubjectId, selectedGrade, query]);
+  }, [materials, selectedSubjectId, effectiveGrade, query]);
 
   const filteredQuizzes = useMemo(() => {
     return quizzes.filter((item) => {
@@ -108,7 +124,11 @@ export function MateriHubClient({
       ) {
         return false;
       }
-      if (selectedGrade !== "Semua" && item.grade !== selectedGrade) {
+      if (
+        effectiveGrade !== "Semua" &&
+        item.grade !== "semua" &&
+        item.grade !== effectiveGrade
+      ) {
         return false;
       }
       if (query.trim()) {
@@ -121,7 +141,7 @@ export function MateriHubClient({
       }
       return true;
     });
-  }, [quizzes, selectedSubjectId, selectedGrade, query]);
+  }, [quizzes, selectedSubjectId, effectiveGrade, query]);
 
   return (
     <div className="space-y-6">
@@ -226,16 +246,16 @@ export function MateriHubClient({
             </span>
             {GRADE_FILTERS.map((grade) => (
               <button
-                key={grade}
+                key={grade.id}
                 type="button"
-                onClick={() => setSelectedGrade(grade)}
+                onClick={() => setSelectedGrade(grade.id)}
                 className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                  selectedGrade === grade
+                  selectedGrade === grade.id
                     ? "border-primary bg-primary text-white"
                     : "border-border bg-background text-body hover:bg-slate-50"
                 }`}
               >
-                {grade === "Semua" ? "Semua Kelas" : `Kelas ${grade}`}
+                {grade.label}
               </button>
             ))}
           </div>
@@ -303,7 +323,7 @@ export function MateriHubClient({
                     </span>
                     {item.grade && (
                       <span className="inline-flex items-center rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-bold text-muted">
-                        Kelas {item.grade}
+                        {formatGradeLabel(item.grade)}
                       </span>
                     )}
                   </div>
@@ -365,7 +385,7 @@ export function MateriHubClient({
                   </span>
                   {quiz.grade && (
                     <span className="inline-flex items-center rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-bold text-muted">
-                      Kelas {quiz.grade}
+                      {formatGradeLabel(quiz.grade)}
                     </span>
                   )}
                 </div>

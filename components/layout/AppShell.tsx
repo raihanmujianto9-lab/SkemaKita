@@ -7,7 +7,9 @@ import { useState } from "react";
 import {
   Bell,
   BookOpenCheck,
+  BookX,
   BotMessageSquare,
+  Calculator,
   CalendarCheck2,
   ClipboardList,
   Flame,
@@ -29,6 +31,7 @@ import {
 import { XpGuideModal } from "@/components/ui/XpGuideModal";
 import type { AuthenticatedProfile } from "@/lib/supabase/auth-profile";
 import { createClient } from "@/lib/supabase/client";
+import { formatGradeLabel, normalizeGrade } from "@/lib/utils/grade";
 
 interface AppShellProps {
   profile: AuthenticatedProfile;
@@ -43,6 +46,12 @@ const STUDENT_NAV_ITEMS = [
     label: "Materi & Soal",
     href: "/materi",
     icon: BookOpenCheck,
+  },
+  {
+    id: "buku-salah",
+    label: "Buku Salah",
+    href: "/buku-salah",
+    icon: BookX,
   },
   {
     id: "study-planner",
@@ -61,6 +70,12 @@ const STUDENT_NAV_ITEMS = [
     label: "Info Kuliah",
     href: "/info-kuliah",
     icon: GraduationCap,
+  },
+  {
+    id: "rasionalisasi",
+    label: "Rasionalisasi",
+    href: "/rasionalisasi",
+    icon: Calculator,
   },
   {
     id: "pencapaian",
@@ -135,12 +150,14 @@ export function AppShell({ profile, children }: AppShellProps) {
     if (id === "study-planner") return pathname.startsWith("/planner");
     if (id === "flashcard-ai") return pathname.startsWith("/flashcard");
     if (id === "info-kuliah") return pathname.startsWith("/info-kuliah");
+    if (id === "rasionalisasi") return pathname.startsWith("/rasionalisasi");
     if (id === "pencapaian") return pathname.startsWith("/pencapaian");
     if (id === "guru-siswa") return pathname.startsWith("/guru/siswa");
     if (id === "guru-materi") return pathname.startsWith("/guru/materi");
     if (id === "guru-kuis") return pathname.startsWith("/guru/kuis");
     if (id === "guru-kampus") return pathname.startsWith("/guru/kampus");
     if (id === "guru-profil") return pathname.startsWith("/profil");
+    if (id === "buku-salah") return pathname.startsWith("/buku-salah");
     if (id === "materi-soal") {
       return pathname.startsWith("/materi") || pathname.startsWith("/latihan");
     }
@@ -321,6 +338,11 @@ export function AppShell({ profile, children }: AppShellProps) {
           <div className="flex items-center gap-2.5 sm:gap-3">
             {!isGuru && (
               <>
+                {normalizeGrade(profile.grade) && (
+                  <span className="hidden sm:inline-flex items-center rounded-full border border-blue-200 bg-primary-light px-3 py-1.5 text-xs font-bold text-primary">
+                    {formatGradeLabel(profile.grade)}
+                  </span>
+                )}
                 {/* Streak Chip */}
                 <div className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-error">
                   <Flame className="h-3.5 w-3.5 fill-current" />

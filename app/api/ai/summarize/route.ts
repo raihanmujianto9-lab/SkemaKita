@@ -93,6 +93,70 @@ export async function POST(request: Request) {
       );
     }
 
+    const contentType = request.headers.get("content-type") ?? "";
+
+    // Mode 1: JSON { pdfUrl, title, mode?: "material_summary" }
+    if (contentType.includes("application/json")) {
+      const body = (await request.json()) as {
+        pdfUrl?: string;
+        title?: string;
+        mode?: string;
+      };
+      const pdfUrl = String(body.pdfUrl ?? "").trim();
+      const title = String(body.title ?? "Materi PDF").trim();
+
+      if (!pdfUrl || (!pdfUrl.startsWith("https://") && !pdfUrl.startsWith("http://"))) {
+        return NextResponse.json(
+          { error: "URL file PDF tidak valid." },
+          { status: 400 }
+        );
+      }
+
+      const pdfRes = await fetch(pdfUrl);
+      if (!pdfRes.ok) {
+        return NextResponse.json(
+          { error: `Gagal mengunduh PDF untuk dirangkum (HTTP ${pdfRes.status}).` },
+          { status: 400 }
+        );
+      }
+
+      const buffer = await pdfRes.arrayBuffer();
+      if (buffer.byteLength > 15 * 1024 * 1024) {
+        return NextResponse.json(
+          { error: "Ukuran PDF terlalu besar untuk dirangkum (maks 15 MB)." },
+          { status: 400 }
+        );
+      }
+
+      const base64 = Buffer.from(buffer).toString("base64");
+      const rawResponse = await generateWithFallback({
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: `Topik Materi: ${title}\n\n${SUMMARIZE_PROMPT}` },
+              {
+                inlineData: {
+                  data: base64,
+                  mimeType: "application/pdf",
+                },
+              },
+            ],
+          },
+        ],
+        config: {
+          responseMimeType: "application/json",
+        },
+      });
+
+      const result = parseGeminiJson(rawResponse);
+      return NextResponse.json({
+        summary: result.summary,
+        key_points: result.key_points,
+      });
+    }
+
+    // Mode 2: Multipart FormData (File upload from /flashcard)
     const formData = await request.formData();
     const file = formData.get("file");
     const topicTitle = String(formData.get("title") ?? "").trim();

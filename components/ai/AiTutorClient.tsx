@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bot,
   FileUp,
@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { TUTOR_PROMPT_STORAGE_KEY } from "@/lib/utils/tutor-handoff";
 
 export interface ChatMessage {
   id: string;
@@ -47,75 +48,102 @@ export function AiTutorClient({
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const idCounterRef = useRef(0);
+  const handoffHandledRef = useRef(false);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, sending]);
 
-  const sendMessage = async (customPrompt?: string) => {
-    const text = (customPrompt ?? input).trim();
-    if ((!text && !attachedFile) || sending) return;
+  const sendMessage = useCallback(
+    async (customPrompt?: string) => {
+      const text = (customPrompt ?? input).trim();
+      if ((!text && !attachedFile) || sending) return;
 
-    setError(null);
-    setSending(true);
+      setError(null);
+      setSending(true);
 
-    const optimisticText = attachedFile
-      ? `${text || "Tolong jelaskan soal pada lampiran ini."}\n\n[Lampiran: ${attachedFile.name}]`
-      : text;
-
-    idCounterRef.current += 1;
-    const tempId = `temp-${idCounterRef.current}`;
-    setMessages((prev) => [
-      ...prev,
-      { id: tempId, role: "user", content: optimisticText },
-    ]);
-
-    if (!customPrompt) setInput("");
-    const fileToSend = attachedFile;
-    setAttachedFile(null);
-
-    try {
-      const formData = new FormData();
-      formData.append("message", text);
-      if (fileToSend) {
-        formData.append("file", fileToSend);
-      }
-
-      const res = await fetch("/api/ai/tutor", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = (await res.json()) as {
-        reply?: string;
-        error?: string;
-        warning?: string;
-      };
-
-      if (!res.ok) {
-        setError(data.error ?? "Gagal mendapatkan balasan dari AI Tutor.");
-        return;
-      }
-
-      if (data.warning) {
-        setError(data.warning);
-      }
+      const optimisticText = attachedFile
+        ? `${text || "Tolong jelaskan soal pada lampiran ini."}\n\n[Lampiran: ${attachedFile.name}]`
+        : text;
 
       idCounterRef.current += 1;
+      const tempId = `temp-${idCounterRef.current}`;
       setMessages((prev) => [
         ...prev,
-        {
-          id: `ai-${idCounterRef.current}`,
-          role: "assistant",
-          content: data.reply ?? "",
-        },
+        { id: tempId, role: "user", content: optimisticText },
       ]);
+
+      if (!customPrompt) setInput("");
+      const fileToSend = attachedFile;
+      setAttachedFile(null);
+
+      try {
+        const formData = new FormData();
+        formData.append("message", text);
+        if (fileToSend) {
+          formData.append("file", fileToSend);
+        }
+
+        const res = await fetch("/api/ai/tutor", {
+          method: "POST",
+          body: formData,
+        });
+
+        const data = (await res.json()) as {
+          reply?: string;
+          error?: string;
+          warning?: string;
+        };
+
+        if (!res.ok) {
+          setError(data.error ?? "Gagal mendapatkan balasan dari AI Tutor.");
+          return;
+        }
+
+        if (data.warning) {
+          setError(data.warning);
+        }
+
+        idCounterRef.current += 1;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `ai-${idCounterRef.current}`,
+            role: "assistant",
+            content: data.reply ?? "",
+          },
+        ]);
+      } catch {
+        setError("Koneksi gagal. Silakan coba beberapa saat lagi.");
+      } finally {
+        setSending(false);
+      }
+    },
+    [attachedFile, input, sending]
+  );
+
+  const sendMessageRef = useRef(sendMessage);
+  useEffect(() => {
+    sendMessageRef.current = sendMessage;
+  }, [sendMessage]);
+
+  useEffect(() => {
+    if (handoffHandledRef.current) return;
+    handoffHandledRef.current = true;
+    try {
+      const pendingPrompt = window.sessionStorage.getItem(
+        TUTOR_PROMPT_STORAGE_KEY
+      );
+      if (pendingPrompt && pendingPrompt.trim()) {
+        window.sessionStorage.removeItem(TUTOR_PROMPT_STORAGE_KEY);
+        window.setTimeout(() => {
+          void sendMessageRef.current(pendingPrompt);
+        }, 50);
+      }
     } catch {
-      setError("Koneksi gagal. Silakan coba beberapa saat lagi.");
-    } finally {
-      setSending(false);
+      // Ignore storage error
     }
-  };
+  }, []);
 
   const handleClearHistory = async () => {
     if (clearing || messages.length === 0) return;

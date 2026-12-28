@@ -36,6 +36,8 @@ export interface GuruMaterial {
   summary: string;
   estimatedMinutes: number;
   content: string;
+  pdfUrl: string | null;
+  pdfName: string | null;
 }
 
 export interface GuruQuiz {

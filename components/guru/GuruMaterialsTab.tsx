@@ -1,21 +1,27 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   BookOpenCheck,
   Clock,
   Edit3,
   Eye,
+  FileText,
   Loader2,
   PenLine,
   Plus,
   Trash2,
+  UploadCloud,
   X,
 } from "lucide-react";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import type { GuruMaterial, GuruSubject } from "@/components/guru/types";
 import { createClient } from "@/lib/supabase/client";
+import {
+  formatGradeLabel,
+  normalizeMaterialGrade,
+} from "@/lib/utils/grade";
 
 interface GuruMaterialsTabProps {
   initialMaterials: GuruMaterial[];
@@ -36,15 +42,19 @@ export function GuruMaterialsTab({
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [subjectId, setSubjectId] = useState<number>(subjects[0]?.id ?? 1);
-  const [grade, setGrade] = useState<string>("X");
+  const [grade, setGrade] = useState<string>("10");
   const [chapterNumber, setChapterNumber] = useState("1");
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [estimatedMinutes, setEstimatedMinutes] = useState("15");
   const [content, setContent] = useState("");
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfName, setPdfName] = useState<string | null>(null);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
   const [editorTab, setEditorTab] = useState<"write" | "preview">("write");
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
 
   const subjectMap = useMemo(
     () => new Map<number, string>(subjects.map((s) => [s.id, s.name])),
@@ -64,12 +74,14 @@ export function GuruMaterialsTab({
   const openCreateModal = () => {
     setEditingId(null);
     setSubjectId(subjects[0]?.id ?? 1);
-    setGrade("X");
+    setGrade("10");
     setChapterNumber("1");
     setTitle("");
     setSummary("");
     setEstimatedMinutes("15");
     setContent("");
+    setPdfUrl(null);
+    setPdfName(null);
     setEditorTab("write");
     setModalOpen(true);
   };
@@ -77,14 +89,62 @@ export function GuruMaterialsTab({
   const openEditModal = (item: GuruMaterial) => {
     setEditingId(item.id);
     setSubjectId(item.subjectId ?? subjects[0]?.id ?? 1);
-    setGrade(item.grade || "X");
+    setGrade(normalizeMaterialGrade(item.grade));
     setChapterNumber(String(item.chapterNumber));
     setTitle(item.title);
     setSummary(item.summary);
     setEstimatedMinutes(String(item.estimatedMinutes));
     setContent(item.content);
+    setPdfUrl(item.pdfUrl);
+    setPdfName(item.pdfName);
     setEditorTab("write");
     setModalOpen(true);
+  };
+
+  const handleUploadPdf = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      onNotify("error", "Lampiran harus berupa file PDF (.pdf).");
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      onNotify("error", "Ukuran file PDF maksimal adalah 10 MB.");
+      return;
+    }
+
+    setUploadingPdf(true);
+    try {
+      const supabase = createClient();
+      const cleanFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const filePath = `${Date.now()}_${cleanFileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("materials")
+        .upload(filePath, file, { upsert: true });
+
+      if (uploadError) {
+        onNotify("error", `Gagal mengunggah PDF: ${uploadError.message}`);
+        return;
+      }
+
+      const { data: urlData } = supabase.storage
+        .from("materials")
+        .getPublicUrl(filePath);
+
+      setPdfUrl(urlData.publicUrl);
+      setPdfName(file.name);
+      onNotify("success", `PDF "${file.name}" siap dilampirkan!`);
+    } catch {
+      onNotify("error", "Terjadi kesalahan saat mengunggah PDF.");
+    } finally {
+      setUploadingPdf(false);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -96,12 +156,14 @@ export function GuruMaterialsTab({
       const supabase = createClient();
       const payload = {
         subject_id: subjectId,
-        grade,
+        grade_level: grade,
         chapter_number: Number(chapterNumber) || 1,
         title: title.trim(),
         summary: summary.trim(),
         estimated_minutes: Math.max(1, Number(estimatedMinutes) || 15),
         content,
+        pdf_url: pdfUrl,
+        pdf_name: pdfName,
       };
 
       if (editingId) {
@@ -123,13 +185,17 @@ export function GuruMaterialsTab({
               ? {
                   id: String(data.id),
                   subjectId: data.subject_id ?? subjectId,
-                  grade: data.grade ?? grade,
+                  grade: normalizeMaterialGrade(
+                    data.grade_level ?? data.grade ?? grade
+                  ),
                   chapterNumber: data.chapter_number ?? payload.chapter_number,
                   title: data.title ?? payload.title,
                   summary: data.summary ?? payload.summary,
                   estimatedMinutes:
                     data.estimated_minutes ?? payload.estimated_minutes,
                   content: data.content ?? payload.content,
+                  pdfUrl: data.pdf_url ?? pdfUrl,
+                  pdfName: data.pdf_name ?? pdfName,
                 }
               : m
           )
@@ -151,13 +217,17 @@ export function GuruMaterialsTab({
           {
             id: String(data.id),
             subjectId: data.subject_id ?? subjectId,
-            grade: data.grade ?? grade,
+            grade: normalizeMaterialGrade(
+              data.grade_level ?? data.grade ?? grade
+            ),
             chapterNumber: data.chapter_number ?? payload.chapter_number,
             title: data.title ?? payload.title,
             summary: data.summary ?? payload.summary,
             estimatedMinutes:
               data.estimated_minutes ?? payload.estimated_minutes,
             content: data.content ?? payload.content,
+            pdfUrl: data.pdf_url ?? pdfUrl,
+            pdfName: data.pdf_name ?? pdfName,
           },
           ...prev,
         ]);
@@ -220,10 +290,11 @@ export function GuruMaterialsTab({
             onChange={(e) => setGradeFilter(e.target.value)}
             className="rounded-xl border border-border bg-background px-3.5 py-2 text-xs font-bold text-heading focus:border-primary focus:outline-none"
           >
-            <option value="Semua">Semua Kelas</option>
-            <option value="X">Kelas X</option>
-            <option value="XI">Kelas XI</option>
-            <option value="XII">Kelas XII</option>
+            <option value="Semua">Semua Filter Kelas</option>
+            <option value="10">Kelas 10</option>
+            <option value="11">Kelas 11</option>
+            <option value="12">Kelas 12</option>
+            <option value="semua">Semua Kelas</option>
           </select>
         </div>
 
@@ -260,12 +331,18 @@ export function GuruMaterialsTab({
                       : "Umum"}
                   </span>
                   <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-bold text-body">
-                    Kelas {item.grade} &bull; Bab {item.chapterNumber}
+                    {formatGradeLabel(item.grade)} &bull; Bab {item.chapterNumber}
                   </span>
                   <span className="inline-flex items-center gap-1 text-[11px] text-muted">
                     <Clock className="h-3 w-3" />
                     {item.estimatedMinutes} mnt
                   </span>
+                  {item.pdfUrl && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-200 px-2 py-0.5 text-[10px] font-bold text-error">
+                      <FileText className="h-3 w-3" />
+                      PDF
+                    </span>
+                  )}
                 </div>
                 <h3 className="mt-2.5 text-base font-extrabold text-heading">
                   {item.title}
@@ -343,16 +420,17 @@ export function GuruMaterialsTab({
 
                 <div>
                   <label className="block text-xs font-semibold text-heading mb-1">
-                    Kelas
+                    Target Kelas
                   </label>
                   <select
                     value={grade}
                     onChange={(e) => setGrade(e.target.value)}
                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-heading"
                   >
-                    <option value="X">Kelas X</option>
-                    <option value="XI">Kelas XI</option>
-                    <option value="XII">Kelas XII</option>
+                    <option value="10">Kelas 10</option>
+                    <option value="11">Kelas 11</option>
+                    <option value="12">Kelas 12</option>
+                    <option value="semua">Semua Kelas</option>
                   </select>
                 </div>
 
@@ -415,6 +493,69 @@ export function GuruMaterialsTab({
                   placeholder="Ringkasan 1-2 kalimat untuk pratinjau di kartu materi"
                   className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-heading"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-heading mb-1.5">
+                  Lampiran PDF Materi (Opsional, maks 10 MB)
+                </label>
+                <input
+                  ref={pdfInputRef}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={handleUploadPdf}
+                  className="sr-only"
+                />
+                {pdfUrl ? (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-primary-light/50 px-3.5 py-2.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FileText className="h-4 w-4 text-primary shrink-0" />
+                      <span className="text-xs font-bold text-heading truncate">
+                        {pdfName || "Dokumen Materi.pdf"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={uploadingPdf}
+                        onClick={() => pdfInputRef.current?.click()}
+                        className="text-xs font-bold text-primary hover:underline cursor-pointer"
+                      >
+                        Ganti PDF
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPdfUrl(null);
+                          setPdfName(null);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-error hover:bg-red-100 cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Hapus Lampiran</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={uploadingPdf}
+                    onClick={() => pdfInputRef.current?.click()}
+                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-background hover:border-primary hover:bg-primary-light/30 py-3 px-4 text-xs font-bold text-body transition cursor-pointer disabled:opacity-60"
+                  >
+                    {uploadingPdf ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                        <span>Mengunggah PDF...</span>
+                      </>
+                    ) : (
+                      <>
+                        <UploadCloud className="h-4 w-4 text-primary" />
+                        <span>Pilih File PDF Materi (Opsional)</span>
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
 
               <div>

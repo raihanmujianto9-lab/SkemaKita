@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  AlertCircle,
   BadgeCheck,
   Calendar,
   Camera,
@@ -16,10 +17,12 @@ import {
   University,
   Upload,
   User,
+  X,
   Zap,
 } from "lucide-react";
 import type { AuthenticatedProfile } from "@/lib/supabase/auth-profile";
 import { createClient } from "@/lib/supabase/client";
+import { normalizeGrade } from "@/lib/utils/grade";
 
 interface ProfileClientProps {
   profile: AuthenticatedProfile;
@@ -45,8 +48,8 @@ export function ProfileClient({ profile, email }: ProfileClientProps) {
 
   const [fullName, setFullName] = useState(profile.fullName);
   const isGuru = profile.role === "guru";
-  const [grade, setGrade] = useState<"X" | "XI" | "XII">(
-    profile.grade === "X" || profile.grade === "XI" ? profile.grade : "XII"
+  const [grade, setGrade] = useState<"10" | "11" | "12">(
+    normalizeGrade(profile.grade) ?? "12"
   );
   const [targetUniversity, setTargetUniversity] = useState(
     profile.targetUniversity ?? ""
@@ -61,6 +64,16 @@ export function ProfileClient({ profile, email }: ProfileClientProps) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   const handleUploadAvatar = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -158,13 +171,19 @@ export function ProfileClient({ profile, email }: ProfileClientProps) {
 
       if (updateError) {
         setError(updateError.message);
+        setToast({ type: "error", text: `Gagal menyimpan: ${updateError.message}` });
         return;
       }
 
       setSaved(true);
+      setToast({
+        type: "success",
+        text: "Perubahan profil berhasil disimpan!",
+      });
       router.refresh();
     } catch {
       setError("Gagal menyimpan perubahan profil.");
+      setToast({ type: "error", text: "Gagal menyimpan perubahan profil." });
     } finally {
       setSaving(false);
     }
@@ -378,7 +397,7 @@ export function ProfileClient({ profile, email }: ProfileClientProps) {
                 Kelas
               </span>
               <div className="grid grid-cols-3 gap-2">
-                {(["X", "XI", "XII"] as const).map((g) => (
+                {(["10", "11", "12"] as const).map((g) => (
                   <button
                     key={g}
                     type="button"
@@ -389,7 +408,7 @@ export function ProfileClient({ profile, email }: ProfileClientProps) {
                         : "border-border bg-background text-body"
                     }`}
                   >
-                    {g}
+                    Kelas {g}
                   </button>
                 ))}
               </div>
@@ -483,6 +502,32 @@ export function ProfileClient({ profile, email }: ProfileClientProps) {
           </button>
         </div>
       </form>
+
+      {toast && (
+        <div
+          role="status"
+          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-semibold shadow-lg transition-all ${
+            toast.type === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-red-200 bg-red-50 text-red-800"
+          }`}
+        >
+          {toast.type === "success" ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+          )}
+          <span>{toast.text}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Tutup notifikasi"
+            className="ml-1 rounded-lg p-1 hover:bg-black/5 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
